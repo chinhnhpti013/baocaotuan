@@ -310,6 +310,7 @@ Bản xuất của hệ thống ghi số có **dấu phẩy phân nhóm nghìn**
 - Hệ số ×1.000 xác định **theo cả cột** (`kenhScale`), không đoán từng ô: ô số của cột đều < 1.000 → cột đang bị chia 1.000. Sheet về sau được dán lại thành số đồng thật (max ≥ 1.000) thì hệ số **tự về 1**, không phải sửa code.
 - Ô 1 nhóm phẩy: ô chữ `131,101` và ô số `131,101` cho **cùng kết quả** (`131×1000 + 101`) nên không cần phân biệt.
 - Đã kiểm chéo bằng quan hệ **thuế = 10% phí** trên toàn bộ dòng: 230 ô nguyên mơ hồ (`437` có thể là 437 hay 437.000) **đều** khớp nhánh ×1.000, không ô nào khớp nhánh ×1.
+- ⛔ **Hết hiệu lực từ 01/12/2026** — sheet đã dừng xuất bản và chuyển sang "Bị hạn chế"; doanh thu theo kênh nay đi vào qua gói `data/Dulieu.enc` (đóng gói từ file Google Sheet tải về dạng `.xlsx` đủ 3 sheet). Giữ đoạn dưới vì nó ghi lại cách đọc đúng định dạng số của sheet này.
 - ✅ **Sheet đã được xuất bản (23/11/2026)**: người dùng chọn *Tệp ▸ Chia sẻ ▸ Xuất bản lên web ▸ **Toàn bộ tài liệu** ▸ CSV*, `GDRIVE_PUB_ID` **không đổi**. Đo lại ngay sau đó: `pub?gid=1569610723` → **200**, 2.782 dòng, `kenhScale` tự nhận **1000**, tổng `PHI_PS_LK` = **33,119 tỷ**, 13 mã kênh — khớp số đã đo trước đó. Không phải sửa dữ liệu trong sheet, cũng không phải sửa code. Trang vẫn phải chạy qua https (GitHub Pages) vì CSV xuất bản không cho `Origin: null` của `file://`.
 
 ### ⚠️ Cửa kiểm soát doanh thu — đừng bỏ
@@ -445,14 +446,24 @@ Chi tiết đầy đủ ở **`docs/ma-hoa-du-lieu.md`**. Tóm tắt những gì
 - ⚠️ **Không còn mật khẩu/hash/cờ đăng nhập nào trong mã nguồn.** Bản cũ ghi thẳng cặp tài khoản–mật khẩu vào hằng `USERS` rồi đặt `sessionStorage.pti_auth='1'` — gõ 1 dòng Console là vào. Đừng thêm lại bất kỳ "cờ đã đăng nhập" nào: vào được = giải mã được.
 - ⚠️ **Không ghi khoá hay mật khẩu vào localStorage/sessionStorage.** Trang nạp script từ CDN (Chart.js, SheetJS, Firebase) nên mọi thứ trong storage coi như đọc được. Đổi lại: tải lại trang phải nhập mật khẩu lần nữa — **cố ý**, đừng "sửa cho tiện".
 - ⚠️ **Mật khẩu cũ đã lộ vĩnh viễn** (còn trong lịch sử git công khai). Mọi chú thích/ví dụ trong mã **không được** nhắc lại chuỗi đó.
-- ⚠️ **Mã hoá chỉ có tác dụng nếu Google Sheet đã DỪNG XUẤT BẢN.** Đo thật 01/12/2026: bản CSV xuất bản trả HTTP 200, 1.695.876 byte, 2.385 dòng **không cần mật khẩu** — kèm cột `Tên chủ xe`. Đây là bước thủ công trong giao diện Drive, không sửa bằng code được.
+- ✅ **Đã bịt đường công khai của Google Sheet (01/12/2026)** — hai thao tác thủ công, phải làm **cả hai**: (1) *Tệp ▸ Chia sẻ ▸ Xuất bản lên web ▸ Dừng xuất bản*; (2) *Chia sẻ ▸ Quyền truy cập chung ▸ **Bị hạn chế***. Chỉ làm (1) thì `gviz/tq` vẫn trả **200 · 2.385 hồ sơ** đủ cột `Tên chủ xe`. Trước khi bịt, bản CSV xuất bản trả HTTP 200 · 1.695.876 byte **không cần mật khẩu**. Không sửa bằng code được, và **connector Drive ở đây chỉ cấp được quyền, không gỡ được quyền** (`share_file` chỉ nâng vai trò; không có tool xoá permission) — nên đừng hứa với người dùng là sẽ tự tắt hộ.
 - ⚠️ Gói nằm trên repo công khai → **dò mật khẩu offline không giới hạn**. `packPwdIssue()` bắt ≥12 ký tự, không chứa tên tài khoản, không toàn chữ số — đừng nới.
-- `initSession()` (tự tải Drive khi mở trang) **đã xoá**. Đường Google Drive chỉ còn dùng thủ công từ màn chọn nguồn và sẽ hỏng sau khi dừng xuất bản — đúng ý đồ.
+- `initSession()` (tự tải Drive khi mở trang) **đã xoá**. Mọi đường đọc Google Drive nay **đã hỏng hẳn** (401) — đúng ý đồ; xem banner ở mục "Màn hình đăng nhập".
 - Đo thật (2.204 hồ sơ, Chrome headless): JSON thô 3.557 KB → gói **427,8 KB** (gzip 8,3:1); giải mã ra **2.204/2.204 dòng khớp hoàn toàn**; sai mật khẩu, sai tài khoản, sửa 1 byte trong gói đều bị chặn; sau `ptiUnlock` dashboard vẽ đủ 23 bảng, **0 lỗi JS**; `localStorage` chỉ còn khoá Firebase.
 
 ## Màn hình đăng nhập — mở khoá, rồi 2 lựa chọn nguồn dự phòng
 
 Màn đăng nhập nay là **màn mở khoá** (xem mục trên). Khi chưa có `data/Dulieu.enc`, trang chuyển sang màn chọn nguồn với 2 card song song:
+
+> ## ⛔ ĐƯỜNG GOOGLE DRIVE ĐÃ CHẾT TỪ 01/12/2026 — phần dưới là ghi chép lịch sử
+>
+> Google Sheet `Dulieu` nay **dừng xuất bản** *và* **chia sẻ ở mức "Bị hạn chế"** (quyền của file chỉ còn đúng 1 dòng `owner`). Đo thật sau khi đổi, không đăng nhập, không cookie — **cả 7 đường đều trả 401**: `pub?…output=csv` (cả 2 gid) · `pubhtml` · `gviz/tq` · `export?format=xlsx` · `export?format=csv` · `/edit`.
+>
+> ⚠️ **Bài học, đừng lặp lại**: *dừng xuất bản* và *chia sẻ bằng liên kết* là **hai thiết lập khác nhau**. Sau khi chỉ dừng xuất bản, các URL `/pub` trả 401 nhưng `gviz/tq` vẫn trả **200 · 3,58 MB · 2.385 hồ sơ** đủ cột `Tên chủ xe`, vì file vẫn để `anyoneWithLink`. Mà `GDRIVE_FILE_ID` thì nằm sẵn trong `index.html` công khai. Phải tắt **cả hai**.
+>
+> Service account `bao-cao-tuan-sa@…` (luồng Make ghi dữ liệu vào sheet) cũng đã bị gỡ — người dùng xác nhận **đã bỏ hẳn luồng Make**, nay tự làm `Dulieu.xlsx` trên máy.
+>
+> Hệ quả: `loadFromGoogleDrive()`, `_loadDriveViaGviz()`, `loadTlbtSheet()`, `loadKenhSheet()` đi đường mạng đều hỏng. Mã vẫn giữ (vô hại, và là nơi chép lại các bài học đọc dữ liệu), nhưng **nguồn chạy thật là `data/Dulieu.enc`**. Đừng "sửa cho Drive chạy lại" — chính nó là chỗ làm lộ dữ liệu.
 
 | Lựa chọn | Mô tả |
 |----------|-------|
@@ -460,7 +471,7 @@ Màn đăng nhập nay là **màn mở khoá** (xem mục trên). Khi chưa có 
 | **Upload file** | Kéo thả hoặc chọn file `.xlsx` từ máy tính |
 
 - Google Drive file ID: `1KqAQmNh9W-C8MsbWuYrywnNouGC4t2ISwRMa7oYH4_0` · Sheet GID: `101924388` (cố định, không có ô nhập URL)
-- File phải chia sẻ "Bất kỳ ai có liên kết" mới tải được
+- ~~File phải chia sẻ "Bất kỳ ai có liên kết" mới tải được~~ → **đây chính là lỗ hổng**; đã tắt 01/12/2026, file nay ở mức **Bị hạn chế**.
 - Hàm tải: `loadFromGoogleDrive()` — luôn dùng `GDRIVE_FILE_ID`, không đọc input từ người dùng. Luồng: fetch CSV xuất bản → `XLSX.read(text,{type:'string',raw:true})` → `_applyDriveRaw(cols)`; nếu fetch/parse lỗi → `_loadDriveViaGviz(fileId)` với cờ `window.__driveViaGvizFallback=true` → `_processGvizData` → `_applyDriveRaw`. Lỗi xử lý chung đi qua `_driveFail(msg)`
 - ⚠️ **Vì sao không chỉ dùng gviz (09/2026)**: gviz tự đoán kiểu mỗi cột theo các hàng đầu; cột bị đoán là `number` sẽ trả `null` cho mọi ô dạng chữ (Sheet locale VN giữ `"2,619,000"` là chữ). Thực tế mất 1497/1914 ô `Tiền BT đã trả cho GR` + ô tiền ở `Tiền giảm trừ BT`, `Tiền chia sẻ rủi ro`, `Tiền cứu hộ`, `Tiền TƯ cho KH`, `Tiền BT đã trả cho KH` → KPI Đã chi trả hiện 39.340đ thay vì 15,2 tỷ. Các tham số `range`/`select` không ép được kiểu ổn định.
 - ⚠️ `raw:true` khi parse CSV là **bắt buộc** — không có nó SheetJS đổi `"11/09/2026"` thành ngày kiểu Mỹ (tháng/ngày đảo)
