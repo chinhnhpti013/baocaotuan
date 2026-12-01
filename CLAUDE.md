@@ -29,8 +29,12 @@ bao-cao-tuan/
 ├── assets/
 │   ├── logo-ptisos.png
 │   └── tro-ly-gdv-kb.js ← Bộ tri thức Trợ lý GĐV (quy trình PTI) — xem mục "Trợ lý ảo GĐV"
+├── data/
+│   └── Dulieu.enc      ← **Gói dữ liệu đã mã hoá** (AES-256-GCM) — nguồn chạy thật của
+│                          trang web. Do hộp "Đóng gói dữ liệu" ở tab Tiện ích tạo ra.
+│                          Commit file này; KHÔNG bao giờ đặt .xlsx/.csv thô ở đây
 ├── input/
-│   └── Dulieu.xlsx     ← Dữ liệu nguồn, người dùng tải lên qua giao diện
+│   └── Dulieu.xlsx     ← Dữ liệu nguồn ở máy (đã .gitignore), dùng để đóng gói
 ├── output/
 │   └── README.md
 ├── tools/              ← Script Node kiểm thử bộ tri thức Trợ lý GĐV
@@ -42,7 +46,8 @@ bao-cao-tuan/
 ├── docs/
 │   ├── Quy_trinh.md    ← Đặc tả logic báo cáo
 │   ├── Quy_trinh.docx
-│   └── bo-dem-truy-cap.md ← Hướng dẫn thiết lập Firebase cho bộ đếm (xem mục "Bộ đếm")
+│   ├── bo-dem-truy-cap.md ← Hướng dẫn thiết lập Firebase cho bộ đếm (xem mục "Bộ đếm")
+│   └── ma-hoa-du-lieu.md  ← **Mật khẩu = khoá giải mã** (xem mục "Mã hoá dữ liệu")
 │   (docs/Kho tri thức/ ĐÃ XOÁ 23/11/2026 — 179 file / 340 MB, chuyển vào Thùng rác
 │    Windows sau khi đối chiếu đủ nguồn. Bản gốc nay chỉ còn trên Google Drive —
 │    xem mục "Kho tri thức trên Google Drive")
@@ -422,9 +427,32 @@ Infographic tính toán theo địa bàn (không phải GĐV):
 `tyGQ = Math.round(resolved / tongCanGQ * 1000) / 10` → kết quả là % (vd: 75.6%)
 ⚠️ Lưu ý: phải nhân 1000 rồi chia 10 (không phải nhân 10 chia 10) để ra đúng đơn vị %.
 
-## Màn hình đăng nhập — 2 lựa chọn nguồn dữ liệu
+## Mã hoá dữ liệu — mật khẩu LÀ khoá giải mã (01/12/2026)
 
-Thay vì chỉ upload file, màn hình upload có 2 card song song:
+Chi tiết đầy đủ ở **`docs/ma-hoa-du-lieu.md`**. Tóm tắt những gì không được làm sai:
+
+| Thành phần | Vai trò |
+|---|---|
+| `data/Dulieu.enc` | Gói dữ liệu đã mã hoá — **nguồn chạy thật** của trang. Header: `PTIENC01`(8) + ver(1) + cờ gzip(1) + số vòng PBKDF2(4, LE) + salt(16) + IV(12) = 42 byte, rồi ciphertext |
+| `encDeriveKey` | PBKDF2-SHA256 → AES-256-GCM 256 bit. Đầu vào khoá = `user.trim().toLowerCase() + "\0" + pass` — **đổi cách ghép là mọi gói cũ chết** |
+| `ENC_ITER` = 1.200.000 | Số vòng PBKDF2. Đo thật trên máy đang dùng: 600k = 76ms, 1,2tr ≈ 150ms. **Hạ số này là hạ thẳng chi phí dò mật khẩu** — đừng hạ để "mở nhanh hơn". Gói đọc số vòng **từ header** nên gói cũ vẫn mở được sau khi đổi hằng |
+| `encPack` / `encOpen` | Đóng/mở gói. `encOpen` ném lỗi mang cờ `wrongPass` khi thẻ GCM không khớp |
+| `encApplyBundle` | Nạp gói vào báo cáo. ⚠️ Đặt `PACK_TLBT`/`PACK_KENH` **trước** `renderAll()` vì `renderAll()` gọi `loadTlbtSheet()`/`loadKenhSheet()` |
+| `ptiUnlock` | Tải gói → giải mã → render. HTTP 404 (hoặc `file://`) → ném lỗi cờ `noEnc` → rơi về màn chọn nguồn kèm ghi chú `#upload-note` |
+| `packBoxHTML()` · `packBuild()` | Hộp "🔐 Đóng gói dữ liệu mã hoá" ở **tab Tiện ích** — tạo `.enc` ngay trong trình duyệt |
+| `extractSideSheets(wb)` | Đọc `ty-le-bt` / `DoanhthuKenh` nếu file xlsx có kèm. Dùng chung cho `loadFile()` và `packBuild()` để 2 đường không hiểu dữ liệu khác nhau. ⚠️ `raw:false` — giữ ô dạng **chuỗi** như bản CSV, vì `kenhScale()`/`kenhMoney()` phân biệt ô chữ với ô số |
+
+- ⚠️ **Không còn mật khẩu/hash/cờ đăng nhập nào trong mã nguồn.** Bản cũ ghi thẳng cặp tài khoản–mật khẩu vào hằng `USERS` rồi đặt `sessionStorage.pti_auth='1'` — gõ 1 dòng Console là vào. Đừng thêm lại bất kỳ "cờ đã đăng nhập" nào: vào được = giải mã được.
+- ⚠️ **Không ghi khoá hay mật khẩu vào localStorage/sessionStorage.** Trang nạp script từ CDN (Chart.js, SheetJS, Firebase) nên mọi thứ trong storage coi như đọc được. Đổi lại: tải lại trang phải nhập mật khẩu lần nữa — **cố ý**, đừng "sửa cho tiện".
+- ⚠️ **Mật khẩu cũ đã lộ vĩnh viễn** (còn trong lịch sử git công khai). Mọi chú thích/ví dụ trong mã **không được** nhắc lại chuỗi đó.
+- ⚠️ **Mã hoá chỉ có tác dụng nếu Google Sheet đã DỪNG XUẤT BẢN.** Đo thật 01/12/2026: bản CSV xuất bản trả HTTP 200, 1.695.876 byte, 2.385 dòng **không cần mật khẩu** — kèm cột `Tên chủ xe`. Đây là bước thủ công trong giao diện Drive, không sửa bằng code được.
+- ⚠️ Gói nằm trên repo công khai → **dò mật khẩu offline không giới hạn**. `packPwdIssue()` bắt ≥12 ký tự, không chứa tên tài khoản, không toàn chữ số — đừng nới.
+- `initSession()` (tự tải Drive khi mở trang) **đã xoá**. Đường Google Drive chỉ còn dùng thủ công từ màn chọn nguồn và sẽ hỏng sau khi dừng xuất bản — đúng ý đồ.
+- Đo thật (2.204 hồ sơ, Chrome headless): JSON thô 3.557 KB → gói **427,8 KB** (gzip 8,3:1); giải mã ra **2.204/2.204 dòng khớp hoàn toàn**; sai mật khẩu, sai tài khoản, sửa 1 byte trong gói đều bị chặn; sau `ptiUnlock` dashboard vẽ đủ 23 bảng, **0 lỗi JS**; `localStorage` chỉ còn khoá Firebase.
+
+## Màn hình đăng nhập — mở khoá, rồi 2 lựa chọn nguồn dự phòng
+
+Màn đăng nhập nay là **màn mở khoá** (xem mục trên). Khi chưa có `data/Dulieu.enc`, trang chuyển sang màn chọn nguồn với 2 card song song:
 
 | Lựa chọn | Mô tả |
 |----------|-------|
@@ -456,18 +484,15 @@ Hàm: `showFileDateBadge(dateMs, isGDrive)` — gọi sau `renderAll()`
 
 ## Lưu phiên làm việc
 
-Dùng `localStorage` với 3 key:
-- `pti_raw_v1` — JSON dữ liệu
-- `pti_filename` — tên file
-- `pti_filedate` — timestamp `lastModified` (chỉ có khi upload file, không có khi dùng Drive)
+⚠️ **Từ 01/12/2026 KHÔNG còn lưu dữ liệu hồ sơ xuống máy.** Ba key `pti_raw_v1` / `pti_filename` / `pti_filedate` đã bỏ; `purgeLegacyCache()` chạy ngay khi mở trang để **xoá** chúng trên những máy từng dùng bản cũ (kèm `pti_gdrive_id`).
 
-Trợ lý GĐV dùng thêm 2 key riêng (không bị "↩ Tải file khác" xoá): `pti_ai_log` (hội thoại, tối đa 40 tin, HTML đã render) và `pti_ai_gdv` (mã "GĐV của tôi").
+Lý do: `pti_raw_v1` chứa **toàn bộ hồ sơ kèm tên chủ xe** dạng JSON thô, nằm lại trên ổ đĩa mọi máy từng mở trang — mà **không hàm nào đọc lại** (nút "🔄 Khôi phục" mô tả ở bản tài liệu cũ đã không còn tồn tại từ lâu). Ghi mà không dùng thì chỉ có hại. Đừng khôi phục cơ chế này.
 
-Liên kết hồ sơ dùng thêm 1 key riêng (cũng không bị xoá khi đổi file): `pti_claim_ids` — bảng tra `{số HSBT: Id}` sang hệ thống BTXCG, xem mục "Liên kết số HSBT".
+Hai key còn lại, đều **không chứa dữ liệu hồ sơ**:
+- Trợ lý GĐV: `pti_ai_log` (hội thoại, tối đa 40 tin) và `pti_ai_gdv` (mã "GĐV của tôi").
+- Liên kết hồ sơ: `pti_claim_ids` — bảng tra `{số HSBT: Id}`, xem mục "Liên kết số HSBT".
 
-- Khi tải file → tự động lưu cả 3 key
-- Khi mở lại trang → nút "🔄 Khôi phục" xuất hiện, tự restore + hiện lại badge
-- "↩ Tải file khác" → xoá cache, quay về upload
+Mở lại trang = nhập lại mật khẩu (khoá chỉ nằm trong RAM) — xem mục "Mã hoá dữ liệu".
 
 ## Bộ đếm lượt truy cập & người đang xem (`#visit-counter`, 11/2026)
 
@@ -605,7 +630,14 @@ Mỗi tab có màu gradient riêng, hiệu ứng nổi/nhấn kiểu nút 3D v�
 - Tiêu đề: **"Báo cáo tuần - KV 013"** (11/2026, rút gọn từ "Báo cáo tuần - Phòng CH& Giám định KV Quảng Ninh"), đặt **cách logo đúng 12mm** (`.topbar-center{margin-left:12mm}`; ≤1150px còn 8mm, mobile 0). `.topbar` đổi `justify-content` thành `flex-start`.
 - Cỡ chữ tiêu đề **1.32rem / 700** (tablet 601–900px `1.1rem`, mobile ≤600px `.98rem`); tiêu đề và dòng badge ngày dữ liệu **căn giữa theo nhau** (`.topbar-center{text-align:center}` + `.topbar-meta{justify-content:center}`) — khối này tự co theo nội dung nên "căn giữa" là giữa của chính cặp 2 dòng, không phải giữa topbar.
 - ⚠️ `.topbar-center{flex:0 0 auto}` + `padding-right:16px`: tiêu đề `white-space:nowrap` mà cho co (`flex-shrink:1`) thì chữ **tràn đè lên thanh tab** (flex item vẫn vẽ phần vượt khung). Thiếu chỗ thì để `fitTopTabs()` co thanh tab, đừng co khối tiêu đề.
-- **Đã gỡ khỏi topbar**: pill số hồ sơ `#record-count` (và dòng gán nó trong `renderAll()`), nút "↩ Tải file khác" (`.btn-reset`), CSS `.topbar-right`/`.topbar-count`. **23/11/2026 dọn nốt mã chết**: hàm `resetApp()` và CSS `.btn-reset` đã xoá hẳn (không còn nút nào gọi tới). Muốn nạp lại dữ liệu thì dùng nút **🔄 Làm mới** (`#btn-refresh`); muốn đổi hẳn nguồn thì xoá cache trình duyệt.
+- **Đã gỡ khỏi topbar**: pill số hồ sơ `#record-count` (và dòng gán nó trong `renderAll()`), nút "↩ Tải file khác" (`.btn-reset`), CSS `.topbar-right`/`.topbar-count`. **23/11/2026 dọn nốt mã chết**: hàm `resetApp()` và CSS `.btn-reset` đã xoá hẳn (không còn nút nào gọi tới).
+- ⚠️ **Nút 🔄 Làm mới KHÔNG tồn tại trong DOM** — `#btn-refresh` chỉ còn là id được 5 chỗ JS tham chiếu (`_driveFail`, `_applyDriveRaw`, `refreshFromDrive`), tất cả đã bọc `if(rb)` nên không lỗi; hàm `refreshFromDrive()` là **mã chết** (không nút nào gọi). Đừng viết tài liệu/hướng dẫn nhắc người dùng bấm nút này.
+- **Nút "📤 Tải file từ máy" trên topbar dashboard** (`.btn-topload` + `#btn-topload`, 12/2026 — người dùng yêu cầu vì **Trellix chặn link dữ liệu Google Drive** ở máy cơ quan nên file xlsx ở máy thành đường nạp chính): đặt **trong `.topbar-meta`**, ngay sau `#file-date-badge`. ⚠️ Không đặt thành flex item mới ở hàng ngoài của `.topbar` — item mới ở đó ăn chỗ của `.tabs` và ép `fitTopTabs()` co sớm hơn; nằm trong `.topbar-meta` thì chỉ nới khối `.topbar-center` (đã `flex:0 0 auto`) theo bề ngang 121px.
+  - ⚠️ Dùng **input riêng `#file-input-top`**, không bấm nhờ `#file-input`: input kia nằm trong `#upload-screen` đang `display:none` khi dashboard hiện.
+  - ⚠️ Listener `change` phải **xoá `e.target.value`** trước khi gọi `loadFile`, nếu không chọn lại **đúng** file vừa chọn sẽ không kích hoạt `change` — đúng thao tác hay dùng nhất: sửa `Dulieu.xlsx` ở máy rồi nạp lại cùng tên file.
+  - Nút nằm trong `#dashboard` nên tự ẩn ở màn đăng nhập/chọn nguồn (đã đo `height = 0` khi `show('upload-screen')`), không cần JS bật/tắt.
+  - Đo thật (Chrome headless): nút `display:flex`, 121×23px, `inputClicked = 1`, `loadFile` nhận đúng tên file, `value` về rỗng sau khi đọc; `pageOverflowX = 0` và `topbarOverflowX = 0` ở 1578 / 1258 / 1078 / 778px; mức co thanh tab 1578px không co · 1258px `tt-c1` · ≤1150px topbar xuống 2 hàng; 0 lỗi JS.
+- Muốn đổi hẳn nguồn dữ liệu thì xoá cache trình duyệt — hoặc dùng luôn nút **Tải file từ máy** ở trên.
 - Tên nguồn dữ liệu ("Google Drive — Dulieu.xlsx" / tên file upload) **không hiển thị**: `#topbar-file` vẫn còn trong DOM nhưng `display:none` để `_applyDriveRaw()`/`handleFile()` ghi vào không lỗi. Badge ngày dữ liệu `#file-date-badge` giữ nguyên.
 
 - Trạng thái mặc định: `transform: translateY(-3px)`, `box-shadow: 0 6px 0 rgba(0,0,0,0.22)`

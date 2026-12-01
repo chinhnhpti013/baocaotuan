@@ -196,6 +196,28 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:linear-gradient(150deg,#
 }
 .btn-refresh:hover{background:rgba(66,133,244,.38)}
 .btn-refresh:disabled{opacity:.5;cursor:not-allowed}
+/* Nút "Tải file từ máy" trên topbar dashboard (12/2026, yêu cầu người dùng: Trellix chặn
+   link Google Drive nên file ở máy thành đường nạp chính — cần lối vào upload không phải
+   quay về màn chọn nguồn). Đặt TRONG .topbar-meta, cùng hàng badge ngày: thêm flex item
+   mới ở hàng ngoài của .topbar sẽ ăn chỗ của .tabs và ép fitTopTabs() co sớm hơn. */
+.btn-topload{
+  display:inline-flex;align-items:center;gap:5px;
+  background:rgba(21,101,192,.28);border:1px solid rgba(144,202,249,.45);
+  color:#cfe4ff;padding:3px 10px;border-radius:20px;margin-left:10px;
+  font-size:.72rem;font-weight:600;cursor:pointer;transition:all .15s;
+  font-family:'Be Vietnam Pro',sans-serif;white-space:nowrap;
+}
+.btn-topload:hover{background:rgba(21,101,192,.5);border-color:#90caf9;color:#fff}
+/* Hộp "Đóng gói dữ liệu mã hoá" (tab Tiện ích) — dùng lại khung .claim-box */
+.pack-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 6px}
+.pack-row input{flex:1 1 180px;min-width:150px;padding:7px 11px;border:1px solid #cbd5e1;
+  border-radius:7px;font-family:'Be Vietnam Pro',sans-serif;font-size:.85rem}
+.pack-row input:focus{outline:none;border-color:var(--claude);box-shadow:0 0 0 3px var(--claude-light)}
+.pack-go{flex:0 0 auto;padding:7px 14px!important;font-size:.85rem!important;font-weight:600}
+.pack-msg{margin:4px 0 0;font-size:.85rem;line-height:1.5;min-height:1.2em}
+.pack-msg.ok{color:#047857}
+.pack-msg.bad{color:#b91c1c}
+.btn-topload svg{width:13px;height:13px;flex:0 0 auto}
 
 /* Thanh tab đã nằm trong topbar nên content bắt đầu ngay bằng nội dung tab */
 .content{padding:16px 28px 24px;max-width:1400px;margin:0 auto}
@@ -1128,6 +1150,14 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
   <div class="logo-badge">PTISOS · Văn phòng Miền Bắc · Quảng Ninh</div>
   <h1>PTISOS - Văn phòng Miền Bắc<br/><span>Phòng Khu vực Quảng Ninh</span></h1>
   <p class="subtitle">Chọn nguồn dữ liệu để xem dashboard báo cáo tiến trình giám định bồi thường xe cơ giới</p>
+  <!-- Hiện khi ptiUnlock() báo chưa có data/Dulieu.enc (lần đầu, hoặc mở bằng file://) -->
+  <div id="upload-note" style="display:none;max-width:760px;margin:0 auto 18px;padding:12px 16px;
+       border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.12);border-radius:10px;
+       color:#fde68a;font-size:.86rem;line-height:1.55;text-align:left">
+    <b>Chưa có gói dữ liệu mã hoá</b> (<code>data/Dulieu.enc</code>). Hãy nạp
+    <b>Dulieu.xlsx</b> từ máy ở ô bên dưới, rồi vào <b>Tiện ích → Đóng gói dữ liệu mã hoá</b>
+    để tạo gói và đưa lên repo. Từ lần sau, mật khẩu ở màn đăng nhập sẽ mở thẳng gói này.
+  </div>
 
   <!-- Hai lựa chọn nguồn dữ liệu -->
   <div class="src-options">
@@ -1189,6 +1219,15 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
         <!-- #topbar-file giữ lại (ẩn) để _applyDriveRaw/handleFile vẫn ghi được, không hiển thị -->
         <span class="topbar-file" id="topbar-file"></span>
         <span id="file-date-badge"></span>
+        <!-- Lối vào upload ngay trên dashboard: nạp/đổi Dulieu.xlsx không phải xoá cache trình duyệt.
+             Input riêng (#file-input-top) vì #file-input nằm trong #upload-screen đang display:none. -->
+        <input type="file" id="file-input-top" accept=".xlsx,.xls" style="display:none"/>
+        <button class="btn-topload" id="btn-topload" type="button"
+                title="Chọn file Dulieu.xlsx từ máy tính để nạp lại báo cáo"
+                onclick="document.getElementById('file-input-top').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V3m0 9l-3-3m3 3l3-3"/></svg>
+          Tải file từ máy
+        </button>
       </div>
     </div>
     <!-- 5 nút tab (11/2026 — gom từ 8), tự co bằng fitTopTabs() để vừa đủ 1 hàng.
@@ -1284,34 +1323,137 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 <!-- Bộ tri thức Trợ lý GĐV (TL_KB, TL_FORMS, TL_STATUS…). Thiếu file này trợ lý vẫn tra được hồ sơ. -->
 <script src="assets/tro-ly-gdv-kb.js"></script>
 <script>
-/* ── LOGIN ── */
+/* ── MỞ KHOÁ DỮ LIỆU — mật khẩu LÀ khoá giải mã ───────────────────────────────
+   Bản cũ để lộ mật khẩu nguyên văn ngay trong file công khai (một hằng `USERS`
+   ghi thẳng cặp tài khoản/mật khẩu) và chỉ so chuỗi rồi đặt cờ sessionStorage
+   'pti_auth'='1' — gõ 1 dòng trong Console là vào được. Mật khẩu cũ đó phải coi như
+   ĐÃ LỘ VĨNH VIỄN: nó còn nằm trong lịch sử git công khai, không xoá được.
+   Nay KHÔNG còn mật khẩu, hash hay cờ nào trong mã nguồn: vào được hay không
+   = giải mã được gói data/Dulieu.enc hay không (PBKDF2-SHA256 → AES-256-GCM).
+   Sai mật khẩu → thẻ xác thực GCM không khớp → decrypt() throw, không có nhánh nào đi tiếp.
+
+   ⚠ BA ĐIỀU KHÔNG ĐƯỢC QUÊN KHI SỬA:
+   1. Khoá chỉ nằm trong RAM (CryptoKey `extractable=false`). TUYỆT ĐỐI không ghi
+      khoá/mật khẩu vào localStorage hay sessionStorage — trang có nạp script từ CDN
+      (Chart.js, SheetJS, Firebase) nên mọi thứ trong storage coi như đọc được.
+      Đổi lại: tải lại trang là phải nhập mật khẩu lần nữa — cố ý.
+   2. Gói .enc nằm trên repo CÔNG KHAI → kẻ tấn công tải về dò offline không giới hạn.
+      An toàn nằm ở ĐỘ MẠNH MẬT KHẨU, không nằm ở đoạn mã này. Hạ ENC_ITER là hạ
+      thẳng chi phí dò mật khẩu.
+   3. Khoá dẫn xuất từ CẢ tài khoản lẫn mật khẩu (`user\0pass`, user đã lowercase) —
+      đổi cách ghép chuỗi này thì mọi gói .enc cũ không mở được nữa.
+   Hướng dẫn đầy đủ: docs/ma-hoa-du-lieu.md */
+const ENC_PATH='data/Dulieu.enc';
+const ENC_MAGIC='PTIENC01';   // 8 byte nhãn đầu gói — đổi khi đổi định dạng
+/* Số vòng PBKDF2. Mốc tối thiểu OWASP 2023 cho SHA-256 là 600.000; đo trên máy đang
+   dùng thì 600.000 vòng chỉ mất 76ms, 1.200.000 vòng mất ~150ms — người nhập mật khẩu
+   không cảm thấy, nhưng chi phí dò của kẻ tấn công tăng gấp đôi. Hạ số này xuống là
+   hạ thẳng chi phí tấn công, đừng hạ để "mở nhanh hơn". */
+const ENC_ITER=1200000;
+const ENC_HDR=42;             // magic8 + ver1 + gz1 + iter4 + salt16 + iv12
+let PACK_TLBT=null, PACK_KENH=null;   // sheet phụ lấy từ gói → khỏi gọi mạng
+
+function encKdfInput(user,pass){return String(user||'').trim().toLowerCase()+'\u0000'+String(pass||'')}
+async function encDeriveKey(user,pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(encKdfInput(user,pass)),
+    'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},
+    base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+/* gzip trước khi mã hoá: JSON hồ sơ vài MB → vài trăm KB. Trình duyệt không có
+   CompressionStream thì đóng gói không nén (cờ gz=0) — gói vẫn mở được ở nơi khác. */
+async function encGzip(u8){
+  if(typeof CompressionStream!=='function')return{data:u8,gz:0};
+  const out=await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  return{data:new Uint8Array(out),gz:1};
+}
+async function encGunzip(u8,gz){
+  if(!gz)return u8;
+  if(typeof DecompressionStream!=='function')
+    throw new Error('Trình duyệt này không giải nén được gzip — hãy dùng Chrome hoặc Edge bản mới.');
+  const out=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new Uint8Array(out);
+}
+async function encPack(obj,user,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await encDeriveKey(user,pass,salt,ENC_ITER);
+  const z=await encGzip(new TextEncoder().encode(JSON.stringify(obj)));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,z.data));
+  const out=new Uint8Array(ENC_HDR+ct.length);
+  out.set(new TextEncoder().encode(ENC_MAGIC),0);
+  out[8]=1;out[9]=z.gz;
+  new DataView(out.buffer).setUint32(10,ENC_ITER,true);
+  out.set(salt,14);out.set(iv,30);out.set(ct,ENC_HDR);
+  return out;
+}
+async function encOpen(buf,user,pass){
+  const u8=new Uint8Array(buf);
+  let tag='';for(let i=0;i<8&&i<u8.length;i++)tag+=String.fromCharCode(u8[i]);
+  if(u8.length<=ENC_HDR||tag!==ENC_MAGIC)
+    throw new Error('File không phải gói dữ liệu PTI (thiếu nhãn '+ENC_MAGIC+').');
+  const gz=u8[9], iter=new DataView(u8.buffer,u8.byteOffset,u8.byteLength).getUint32(10,true);
+  const key=await encDeriveKey(user,pass,u8.slice(14,30),iter);
+  let plain;
+  try{
+    plain=new Uint8Array(await crypto.subtle.decrypt(
+      {name:'AES-GCM',iv:u8.slice(30,ENC_HDR)},key,u8.slice(ENC_HDR)));
+  }catch(_){ const e=new Error('WRONGPASS'); e.wrongPass=true; throw e; }
+  return JSON.parse(new TextDecoder().decode(await encGunzip(plain,gz)));
+}
+
+/* Nạp gói đã giải mã. Gói giữ ĐÚNG hình dạng dữ liệu mà loadFile() tạo ra
+   (XLSX.utils.sheet_to_json(ws,{defval:''})) nên không hàm render nào phải sửa. */
+function encApplyBundle(b){
+  RAW=(b.sheets&&b.sheets[b.main])||[];
+  if(!RAW.length)throw new Error('Gói dữ liệu không có dòng hồ sơ nào.');
+  PACK_TLBT=(b.tlbt&&b.tlbt.length)?b:null;   // 2 cờ này phải đặt TRƯỚC renderAll():
+  PACK_KENH=(b.kenh&&b.kenh.length)?b:null;   // renderAll() gọi loadTlbtSheet/loadKenhSheet
+  document.getElementById('topbar-file').textContent='Gói mã hoá — '+(b.srcName||'Dulieu.enc');
+  renderAll();show('dashboard');
+  showFileDateBadge(b.fileDate||null,!b.fileDate);
+  document.getElementById('footer-date').textContent=
+    new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+
+async function ptiUnlock(user,pass){
+  let r;
+  try{ r=await fetch(ENC_PATH+'?_='+Date.now(),{cache:'no-store'}); }
+  catch(_){ const e=new Error('NOENC'); e.noEnc=true; throw e; }   // file:// hoặc mất mạng
+  if(r.status===404){ const e=new Error('NOENC'); e.noEnc=true; throw e; }
+  if(!r.ok)throw new Error('Không tải được gói dữ liệu (HTTP '+r.status+').');
+  encApplyBundle(await encOpen(await r.arrayBuffer(),user,pass));
+}
+
 (function(){
-  const KEY='pti_auth';
-  const USERS={ptisos013:'ptisos013'};
-  function isLoggedIn(){return sessionStorage.getItem(KEY)==='1'}
-  function showLogin(){
-    document.getElementById('login-screen').style.display='flex';
-    document.getElementById('upload-screen').style.display='none';
-  }
-  function hideLogin(){
-    document.getElementById('login-screen').style.display='none';
-  }
-  if(!isLoggedIn()){showLogin();}else{hideLogin();setTimeout(function(){if(typeof initSession==='function')initSession();},0);}
-  document.getElementById('login-form').addEventListener('submit',function(e){
+  const scr=document.getElementById('login-screen'), up=document.getElementById('upload-screen');
+  scr.style.display='flex'; up.style.display='none';
+  document.getElementById('login-form').addEventListener('submit',async function(e){
     e.preventDefault();
-    const u=document.getElementById('inp-user').value.trim();
-    const p=document.getElementById('inp-pass').value;
+    const u=document.getElementById('inp-user').value;
+    const pIn=document.getElementById('inp-pass'), p=pIn.value;
     const err=document.getElementById('login-err');
-    if(USERS[u]&&USERS[u]===p){
-      sessionStorage.setItem(KEY,'1');
-      hideLogin();
-      // Gọi initSession sau khi đăng nhập — tự động load Drive
-      if(typeof initSession==='function') initSession();
-      else document.getElementById('upload-screen').style.display='flex';
-    } else {
-      err.textContent='Tài khoản hoặc mật khẩu không đúng.';
-      document.getElementById('inp-pass').value='';
-      document.getElementById('inp-pass').focus();
+    const btn=document.querySelector('#login-form .btn-login');
+    if(!u.trim()||!p){err.textContent='Hãy nhập đủ tài khoản và mật khẩu.';return;}
+    err.textContent='';
+    const lbl=btn?btn.textContent:'';
+    if(btn){btn.disabled=true;btn.textContent='Đang giải mã…';}
+    try{
+      await ptiUnlock(u,p);
+      scr.style.display='none';
+    }catch(ex){
+      if(ex&&ex.wrongPass){err.textContent='Tài khoản hoặc mật khẩu không đúng.';}
+      else if(ex&&ex.noEnc){
+        // Chưa có gói .enc (lần đầu, hoặc mở bằng file://) → vào màn chọn nguồn để
+        // nạp Dulieu.xlsx từ máy, rồi dùng hộp "Đóng gói dữ liệu" ở tab Tiện ích.
+        scr.style.display='none';show('upload-screen');
+        const n=document.getElementById('upload-note');
+        if(n)n.style.display='block';
+      }
+      else err.textContent=ex&&ex.message?ex.message:'Không mở được gói dữ liệu.';
+    }finally{
+      pIn.value='';                       // không giữ mật khẩu trong DOM
+      if(btn){btn.disabled=false;btn.textContent=lbl||'Đăng nhập';}
     }
   });
 })();
@@ -1329,6 +1471,8 @@ const GDV_NAMES={
 let RAW=[],CHARTS={};
 const LS_KEY='pti_raw_v1', LS_FILE='pti_filename', LS_FDATE='pti_filedate';
 let TLBT_DATA=null; // dữ liệu sheet ty-le-bt từ Google Drive
+let PACK_FILE_DATE=null;   // lastModified của file xlsx đang nạp — ghi vào gói .enc
+let PACK_BOOK=null;        // workbook SheetJS đang nạp, để đóng gói kèm sheet phụ
 
 function showFileDateBadge(dateMs, isGDrive){
   const badge=document.getElementById('file-date-badge');
@@ -1378,6 +1522,10 @@ dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-ove
 dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
 document.getElementById('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
+// Nút "Tải file từ máy" trên topbar dashboard — dùng input riêng, và xoá value sau khi đọc
+// để chọn lại ĐÚNG file vừa chọn vẫn kích hoạt 'change' (nạp lại sau khi sửa file ở máy).
+{const fit=document.getElementById('file-input-top');
+ if(fit)fit.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f);});}
 
 // ─── GOOGLE DRIVE LOAD (JSONP qua gviz API) ──────────────────────────────────
 const GDRIVE_FILE_ID='1KqAQmNh9W-C8MsbWuYrywnNouGC4t2ISwRMa7oYH4_0';
@@ -1443,15 +1591,8 @@ function _applyDriveRaw(cols){
       console.warn('[PTI] Cột thiếu:',missing,'| Cột thực tế:',foundCols.slice(0,20));
       alert('⚠️ Sheet thiếu cột: '+missing.join(', ')+'\n\nKiểm tra lại tên cột trong Google Sheet.');
     }
-    try{
-      localStorage.setItem(LS_KEY,JSON.stringify(RAW));
-      localStorage.setItem(LS_FILE,'Google Drive');
-      localStorage.removeItem(LS_FDATE);
-      // Lưu file ID đang dùng để hiển thị lại khi restore
-      if(window.__gvizFileId&&window.__gvizFileId!==GDRIVE_FILE_ID)
-        localStorage.setItem('pti_gdrive_id',window.__gvizFileId);
-      else localStorage.removeItem('pti_gdrive_id');
-    }catch(e){}
+    // ⚠ KHÔNG lưu RAW xuống localStorage — xem ghi chú ở loadFile().
+    PACK_FILE_DATE=null;
     document.getElementById('topbar-file').textContent='Google Drive — Dulieu.xlsx';
     renderAll();show('dashboard');
     // Hiện nút Làm mới (chỉ dành cho nguồn Drive) và reset trạng thái
@@ -1544,15 +1685,19 @@ function refreshFromDrive(){
   loadFromGoogleDrive();
 }
 
-// ─── AUTO-LOAD FROM GOOGLE DRIVE ON STARTUP ──────────────────────────────────
-// Chỉ chạy sau khi đã đăng nhập thành công
-function initSession(){
-  try{
-    localStorage.setItem('pti_gdrive_id', GDRIVE_FILE_ID);
-    localStorage.removeItem(LS_KEY);localStorage.removeItem(LS_FILE);localStorage.removeItem(LS_FDATE);
-    loadFromGoogleDrive();
-  }catch(e){}
-}
+/* ─── KHÔNG CÒN AUTO-LOAD GOOGLE DRIVE KHI MỞ TRANG ───────────────────────────
+   Hàm initSession() cũ (xoá cache rồi gọi loadFromGoogleDrive()) đã bỏ: dữ liệu nay
+   đến từ gói mã hoá data/Dulieu.enc, mở bằng chính mật khẩu đăng nhập — xem ptiUnlock().
+   Đường Google Drive giữ lại chỉ để nạp thủ công từ màn chọn nguồn; sau khi DỪNG
+   XUẤT BẢN Google Sheet (bước bắt buộc, xem docs/ma-hoa-du-lieu.md) đường này sẽ hỏng
+   — đúng ý đồ, vì chính bản CSV xuất bản là chỗ làm lộ toàn bộ hồ sơ ra Internet.
+
+   Dọn rác bản cũ: trước đây mỗi lần nạp dữ liệu đều ghi TOÀN BỘ hồ sơ (có tên chủ xe)
+   dạng JSON thô vào localStorage 'pti_raw_v1' — ghi mà KHÔNG hàm nào đọc lại, tức là
+   chỉ có hại. Xoá ngay khi mở trang để máy nào từng dùng bản cũ cũng sạch. */
+(function purgeLegacyCache(){
+  try{[LS_KEY,LS_FILE,LS_FDATE,'pti_gdrive_id'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+})();
 
 function loadFile(file){
   show('loading-screen');
@@ -1564,8 +1709,16 @@ function loadFile(file){
         const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
         const ws=wb.Sheets[wb.SheetNames[0]];
         RAW=XLSX.utils.sheet_to_json(ws,{defval:''});
-        // Lưu phiên vào localStorage
-        try{localStorage.setItem(LS_KEY,JSON.stringify(RAW));localStorage.setItem(LS_FILE,file.name);localStorage.setItem(LS_FDATE,file.lastModified);}catch(e){}
+        PACK_BOOK=wb;                       // hộp "Đóng gói dữ liệu" đọc lại từ đây
+        /* File xlsx có kèm ty-le-bt / DoanhthuKenh (bản tải cả Google Sheet về) thì
+           dùng luôn, khỏi gọi mạng. Không có thì GIỮ NGUYÊN PACK_* của gói đang mở —
+           doanh thu là bộ số riêng, không đổi theo file hồ sơ. */
+        {const sd=extractSideSheets(wb);
+         if(sd.tlbt)PACK_TLBT={tlbt:sd.tlbt,tlbtCols:sd.tlbtCols};
+         if(sd.kenh)PACK_KENH={kenh:sd.kenh};}
+        // ⚠ KHÔNG lưu RAW xuống localStorage: đó là toàn bộ hồ sơ kèm tên chủ xe,
+        // nằm lại trên ổ đĩa của mọi máy từng mở trang. Bản cũ ghi mà không đọc lại.
+        PACK_FILE_DATE=file.lastModified;   // để hộp "Đóng gói dữ liệu" ghi đúng mốc ngày
         renderAll();show('dashboard');
         showFileDateBadge(file.lastModified,false);
         document.getElementById('footer-date').textContent=
@@ -1760,6 +1913,16 @@ window.ptiTlbtCb=function(resp){
 };
 
 function loadTlbtSheet(){
+  /* Gói .enc có kèm sheet ty-le-bt → dựng lại đúng hình dạng phản hồi gviz
+     (headers=0 nên mỗi dòng là mảng ô theo vị trí) rồi nạp thẳng, khỏi gọi mạng. */
+  if(PACK_TLBT){
+    try{
+      window.ptiTlbtCb({table:{
+        cols:(PACK_TLBT.tlbtCols||[]).map(l=>({label:l})),
+        rows:PACK_TLBT.tlbt.map(r=>({c:(r||[]).map(v=>({v}))}))}});
+    }catch(e){console.error('[PTI] nap ty-le-bt tu goi:',e);}
+    return;
+  }
   const old=document.getElementById('_tlbt_script');if(old)old.remove();
   const sc=document.createElement('script');
   sc.id='_tlbt_script';
@@ -1911,6 +2074,11 @@ function _kenhCSV(text){
 /* Đường chính: CSV xuất bản (giữ nguyên ô chữ) — cùng cơ chế với dữ liệu hồ sơ.
    Chỉ chạy được khi trang mở qua http/https VÀ sheet đã nằm trong bản xuất bản. */
 function loadKenhSheet(){
+  // Gói .enc có kèm sheet DoanhthuKenh → nạp thẳng (recs đã là object khoá VIẾT HOA)
+  if(PACK_KENH){
+    try{_applyKenhRecs(PACK_KENH.kenh,'pack');}catch(e){console.error('[PTI] nap kenh tu goi:',e);}
+    return;
+  }
   const url=`https://docs.google.com/spreadsheets/d/e/${GDRIVE_PUB_ID}/pub?gid=${GDRIVE_KENH_GID}`+
             `&single=true&output=csv&_=${Date.now()}`;
   let done=false;
@@ -3476,7 +3644,7 @@ function renderTienich(){
       </div>
       <p class="util-note">Các tiện ích trên là trang web độc lập, cần kết nối internet. Dữ liệu hồ sơ
         của dashboard này <b>không</b> được gửi sang các tiện ích đó.</p>
-    </div>`+claimBoxHTML();
+    </div>`+claimBoxHTML()+packBoxHTML();
   // Đoạn mã Console đặt bằng textContent (không qua innerHTML) để không phải escape
   const sn=document.getElementById('claim-snippet'); if(sn) sn.textContent=CLAIM_SNIPPET;
   claimUpdateCount();
@@ -3709,6 +3877,108 @@ const CLAIM_SNIPPET=
 "    console.log(hasHs&&!hasId ? 'Trang nay mo ho so bang JavaScript chu khong bang the <a href>, nen khong lay hang loat duoc. Hay mo tung ho so roi chep URL tren thanh dia chi.' : 'Hay tim kiem cho ra DANH SACH ho so truoc, roi chay lai doan nay.');\n"+
 "  }\n"+
 "})()";
+
+/* ─── ĐÓNG GÓI DỮ LIỆU MÃ HOÁ (tab Tiện ích) ──────────────────────────────────
+   Biến Dulieu.xlsx đang nạp thành data/Dulieu.enc để commit lên repo. Đóng gói chạy
+   NGAY TRONG TRÌNH DUYỆT bằng WebCrypto: mật khẩu không đi qua dòng lệnh, không vào
+   lịch sử shell, không rời khỏi máy. Gói chứa đúng mảng mà sheet_to_json() tạo ra nên
+   mở gói xong là render được ngay, không phải đọc lại xlsx.
+   ⚠ Mật khẩu đặt ở đây CHÍNH LÀ mật khẩu đăng nhập của mọi người xem báo cáo. Đổi mật
+     khẩu = phải đóng gói lại và commit lại — không có đường nào khác. */
+/* Đọc 2 sheet phụ (doanh thu) từ workbook, nếu file xlsx có kèm. Dùng chung cho
+   loadFile() và packBuild() để hai đường không bao giờ hiểu dữ liệu khác nhau.
+   ⚠ raw:false — giữ ô ở dạng CHUỖI đúng như bản CSV của Google, vì kenhScale()/
+   kenhMoney() phân biệt ô CHỮ với ô SỐ để biết cột có đang bị chia 1.000 hay không. */
+function extractSideSheets(wb){
+  const out={};
+  if(!wb||!wb.SheetNames)return out;
+  wb.SheetNames.forEach(nm=>{
+    const low=String(nm).trim().toLowerCase();
+    if(low!=='ty-le-bt'&&low!=='doanhthukenh')return;
+    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});
+    if(low==='ty-le-bt'){out.tlbt=aoa;out.tlbtCols=(aoa[0]||[]).map(x=>String(x||''));}
+    else{
+      const hd=(aoa[0]||[]).map(x=>String(x||'').trim().toUpperCase());
+      out.kenh=aoa.slice(1).map(r=>{const o={};hd.forEach((k,i)=>{if(k)o[k]=r[i]===undefined?'':r[i];});return o;});
+    }
+  });
+  return out;
+}
+const PACK_MIN_LEN=12;
+function packPwdIssue(u,p,p2){
+  if(!u.trim())return 'Hãy nhập tài khoản (sẽ dùng cùng mật khẩu để tạo khoá).';
+  if(p!==p2)return 'Hai ô mật khẩu chưa giống nhau.';
+  if(p.length<PACK_MIN_LEN)return 'Mật khẩu phải dài ít nhất '+PACK_MIN_LEN+' ký tự — gói .enc nằm trên repo công khai nên kẻ tấn công dò được offline không giới hạn.';
+  if(u.trim()&&p.toLowerCase().indexOf(u.trim().toLowerCase())>=0)
+    return 'Mật khẩu không được chứa tên tài khoản — mật khẩu cũ của hệ thống chính là tên tài khoản và vẫn nằm trong lịch sử git công khai.';
+  if(/^[0-9]+$/.test(p))return 'Mật khẩu toàn chữ số rất dễ dò — hãy trộn chữ, số và ký tự đặc biệt.';
+  return '';
+}
+function packBoxHTML(){
+  return `
+    <div class="claim-box">
+      <h4>🔐 Đóng gói dữ liệu mã hoá (tạo <code>data/Dulieu.enc</code>)</h4>
+      <p>Báo cáo trên web lấy dữ liệu từ gói <b>đã mã hoá</b>; mật khẩu đăng nhập chính là
+        khoá giải mã. Mỗi lần có dữ liệu mới, làm 3 bước:</p>
+      <ol>
+        <li>Nạp <b>Dulieu.xlsx</b> mới bằng nút <b>📤 Tải file từ máy</b> trên thanh tiêu đề.</li>
+        <li>Quay lại đây, nhập tài khoản + mật khẩu rồi bấm <b>Tạo gói mã hoá</b> — trình duyệt
+          sẽ tải về file <code>Dulieu.enc</code>.</li>
+        <li>Chép file đó vào thư mục <code>data/</code> của repo rồi commit &amp; push.</li>
+      </ol>
+      <div class="pack-row">
+        <input id="pack-user" type="text" autocomplete="off" placeholder="Tài khoản (như ô đăng nhập)"/>
+        <input id="pack-p1" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (≥ ${PACK_MIN_LEN} ký tự)"/>
+        <input id="pack-p2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu"/>
+        <button type="button" class="util-copy pack-go" onclick="packBuild()">🔐 Tạo gói mã hoá</button>
+      </div>
+      <p id="pack-msg" class="pack-msg"></p>
+      <p><b>Phải nhớ:</b> mã hoá chỉ chặn người <i>không</i> có mật khẩu. Ai có mật khẩu là đọc
+        được toàn bộ dữ liệu và có thể chuyển tiếp — hãy đặt mật khẩu mạnh, đổi khi có người
+        chuyển công tác, và <b>dừng xuất bản Google Sheet</b> (xem <code>docs/ma-hoa-du-lieu.md</code>),
+        vì chừng nào còn xuất bản thì bản CSV công khai vẫn tải được mà không cần mật khẩu.</p>
+    </div>`;
+}
+async function packBuild(){
+  const msg=document.getElementById('pack-msg');
+  const u=document.getElementById('pack-user').value;
+  const p1=document.getElementById('pack-p1'), p2=document.getElementById('pack-p2');
+  const bad=packPwdIssue(u,p1.value,p2.value);
+  if(bad){msg.className='pack-msg bad';msg.textContent='✗ '+bad;return;}
+  if(!RAW||!RAW.length){msg.className='pack-msg bad';msg.textContent='✗ Chưa có dữ liệu để đóng gói — hãy nạp Dulieu.xlsx trước.';return;}
+  msg.className='pack-msg';msg.textContent='⏳ Đang mã hoá… (PBKDF2 '+ENC_ITER.toLocaleString('vi-VN')+' vòng, mất vài giây)';
+  try{
+    const main=(PACK_BOOK&&PACK_BOOK.SheetNames[0])||'xcg05';
+    const b={v:1,packed:new Date().toISOString(),srcName:'Dulieu.xlsx',
+             fileDate:PACK_FILE_DATE||null,main,sheets:{}};
+    b.sheets[main]=RAW;
+    /* Sheet phụ: lấy từ workbook nếu người dùng tải CẢ Google Sheet về dạng .xlsx
+       (3 sheet), nếu không thì giữ lại sheet phụ của gói đang mở (đổi mật khẩu
+       mà không phải nạp lại file). */
+    const side=extractSideSheets(PACK_BOOK);
+    if(side.tlbt){b.tlbt=side.tlbt;b.tlbtCols=side.tlbtCols;}
+    if(side.kenh){b.kenh=side.kenh;}
+    if(!b.tlbt&&PACK_TLBT){b.tlbt=PACK_TLBT.tlbt;b.tlbtCols=PACK_TLBT.tlbtCols;}
+    if(!b.kenh&&PACK_KENH){b.kenh=PACK_KENH.kenh;}
+
+    const bytes=await encPack(b,u,p1.value);
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    const a=document.createElement('a');a.href=url;a.download='Dulieu.enc';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    const kb=(bytes.length/1024).toFixed(0);
+    const phu=[b.tlbt?'ty-le-bt':null,b.kenh?'DoanhthuKenh':null].filter(Boolean);
+    msg.className='pack-msg ok';
+    msg.innerHTML='✓ Đã tạo <b>Dulieu.enc</b> ('+kb+' KB · '+RAW.length.toLocaleString('vi-VN')+' hồ sơ'
+      +(phu.length?' · kèm sheet '+phu.join(' + '):' · <b>không</b> kèm sheet doanh thu')
+      +'). Chép vào <code>data/</code> rồi commit.'
+      +(phu.length?'':' Muốn có cột doanh thu/TLBT thì tải cả Google Sheet về dạng .xlsx (đủ 3 sheet) rồi đóng gói lại.');
+  }catch(e){
+    msg.className='pack-msg bad';msg.textContent='✗ Lỗi đóng gói: '+(e&&e.message?e.message:e);
+  }finally{
+    p1.value='';p2.value='';            // không giữ mật khẩu trong DOM
+  }
+}
 
 function claimBoxHTML(){
   return `
