@@ -1092,6 +1092,17 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 /* Hộp nạp bảng tra Id (tab Tiện ích) */
 .claim-box{margin-top:18px;border:2px dashed #c7d2fe;border-radius:12px;background:#fff;padding:14px 16px}
 .claim-box h4{margin:0 0 6px;font-size:.95rem;color:#3730a3}
+/* Nút ẩn/hiện khối "Liên kết số HSBT" — mặc định ẩn phần hướng dẫn + bảng tra */
+.claim-head{display:flex;align-items:center;gap:10px;width:100%;border:none;background:#eef2ff;
+  border-radius:9px;padding:9px 12px;cursor:pointer;font-family:inherit;text-align:left;
+  color:#3730a3;font-size:.95rem;font-weight:700;transition:background .15s}
+.claim-head:hover{background:#e0e7ff}
+.claim-head .claim-hint{margin-left:auto;font-size:.72rem;font-weight:600;color:#6366f1;white-space:nowrap}
+.claim-head .claim-caret{flex:0 0 auto;font-size:.8rem;color:#6366f1;transition:transform .18s}
+.claim-head.open .claim-caret{transform:rotate(180deg)}
+.claim-body{margin-top:12px}
+.claim-body[hidden]{display:none}
+@media (max-width:600px){.claim-head{flex-wrap:wrap}.claim-head .claim-hint{margin-left:0;flex:1 1 100%}}
 .claim-box p{margin:0 0 8px;font-size:.78rem;color:var(--text2);line-height:1.55}
 .claim-box ol{margin:0 0 10px 18px;font-size:.78rem;color:var(--text2);line-height:1.7}
 .claim-box textarea{width:100%;min-height:92px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;
@@ -3983,7 +3994,13 @@ async function packBuild(){
 function claimBoxHTML(){
   return `
     <div class="claim-box">
-      <h4>🔗 Liên kết số HSBT sang hệ thống BTXCG</h4>
+      <button type="button" class="claim-head" id="claim-head" aria-expanded="false"
+              aria-controls="claim-body" onclick="claimToggleBox(this)">
+        <span>🔗 Liên kết số HSBT sang hệ thống BTXCG</span>
+        <span class="claim-hint">Hiện hướng dẫn &amp; bảng tra</span>
+        <span class="claim-caret">▾</span>
+      </button>
+      <div class="claim-body" id="claim-body" hidden>
       <p>Mọi <b>Số HSBT</b> trong các bảng của báo cáo đã là liên kết bấm được:</p>
       <ol>
         <li><b>Hồ sơ chưa có liên kết trực tiếp</b> (mũi tên ↗ mờ): bấm vào sẽ <b>sao chép số HSBT</b>
@@ -4014,7 +4031,19 @@ function claimBoxHTML(){
         <button type="button" class="claim-clear" onclick="claimClearIds()">🗑 Xoá bảng tra</button>
         <span class="claim-count" id="claim-count"></span>
       </div>
+      </div>
     </div>`;
+}
+// Ẩn/hiện khối hướng dẫn + bảng tra Id. Mặc định ẩn (thuộc tính hidden trong claimBoxHTML),
+// mỗi lần dựng lại tab Tiện ích là về trạng thái ẩn — cố ý, vì đây là việc chỉ làm một lần.
+function claimToggleBox(btn){
+  const body=document.getElementById('claim-body'); if(!body) return;
+  const show=body.hasAttribute('hidden');
+  if(show) body.removeAttribute('hidden'); else body.setAttribute('hidden','');
+  btn.classList.toggle('open',show);
+  btn.setAttribute('aria-expanded',show?'true':'false');
+  const h=btn.querySelector('.claim-hint');
+  if(h) h.textContent=show?'Ẩn hướng dẫn & bảng tra':'Hiện hướng dẫn & bảng tra';
 }
 function claimCopySnippet(btn){
   const old=btn.textContent;

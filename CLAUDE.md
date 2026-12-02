@@ -555,6 +555,13 @@ Mọi **Số HSBT** in ra trong các khung dữ liệu đều là liên kết b�
 
 - Lưu `{SỐ HSBT (in hoa): Id}` trong **localStorage của từng máy** — **không commit vào repo**,
   vì GitHub Pages là trang công khai (đăng nhập của trang chỉ kiểm tra phía trình duyệt).
+- Hộp ở tab Tiện ích **mặc định thu gọn** (02/12/2026): chỉ hiện thanh tiêu đề `button.claim-head`
+  (`🔗 Liên kết số HSBT sang hệ thống BTXCG` + chữ nhắc *Hiện hướng dẫn & bảng tra* + mũi tên `▾`),
+  toàn bộ hướng dẫn + đoạn mã Console + ô dán nằm trong `#claim-body` mang thuộc tính `hidden`.
+  `claimToggleBox(btn)` gỡ/gắn `hidden`, xoay mũi tên bằng class `.open`, đổi `aria-expanded` và
+  đổi chữ nhắc. ⚠️ Mỗi lần `renderTienich()` dựng lại tab là về **trạng thái ẩn** — cố ý, vì nạp bảng
+  tra là việc làm một lần; đừng lưu trạng thái mở vào localStorage. Phần tử trong `#claim-body` vẫn
+  tồn tại ngay sau khi dựng (chỉ bị `hidden`) nên `claim-snippet`/`claimUpdateCount()` vẫn chạy đúng.
 - Nạp từ hộp ở **tab Tiện ích**: dán text, mỗi dòng 1 hồ sơ — nhận `HSBT<TAB>Id`,
   `HSBT <khoảng trắng> URL DetailClaim?Id=…`, hoặc dán cả khối. `Id` có `%` được `decodeURIComponent`
   trước khi lưu (lúc dựng URL thì `encodeURIComponent` lại).
