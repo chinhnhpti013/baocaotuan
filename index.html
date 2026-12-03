@@ -1030,6 +1030,17 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 @keyframes tlMicPulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}100%{box-shadow:0 0 0 12px rgba(220,38,38,0)}}
 .tl-form input.tl-listening{border-color:#dc2626;background:#fef2f2;color:#7f1d1d}
 @media(prefers-reduced-motion:reduce){.tl-mic.on{animation:none}}
+/* Đọc thành tiếng (Web Speech Synthesis): nút 🔊 trên header bật/tắt tự đọc, nút nhỏ cuối mỗi câu trả lời đọc lại */
+.tl-hbtn[hidden]{display:none}
+.tl-hbtn.off{opacity:.55}
+.tl-hbtn.speaking{background:rgba(255,255,255,.3);animation:tlSpkPulse 1.1s ease-out infinite}
+@keyframes tlSpkPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.5)}100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.tl-say-row{display:flex;gap:6px;margin-top:8px}
+.tl-say{border:1px solid #bfdbfe;background:#f8fbff;color:#1e40af;border-radius:999px;padding:3px 10px;cursor:pointer;
+  font:600 .68rem/1.35 'Be Vietnam Pro',sans-serif;white-space:nowrap}
+.tl-say:hover{background:#dbeafe}
+.tl-say.on{background:var(--blue);border-color:var(--blue);color:#fff}
+@media(prefers-reduced-motion:reduce){.tl-hbtn.speaking{animation:none}}
 /* Bảng dạng thẻ (điện thoại): mỗi dòng 1 thẻ, mỗi ô "nhãn cột : giá trị" — do tlFitTables() bật khi bảng không vừa khung */
 .tl-msg table.tl-stack,.tl-msg table.tl-stack tbody,.tl-msg table.tl-stack tr,.tl-msg table.tl-stack td,.tl-msg table.tl-stack th{display:block;width:100%}
 .tl-msg table.tl-stack tr:first-child{display:none}
@@ -1064,6 +1075,7 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
   .tl-form{padding:8px 8px max(8px,env(safe-area-inset-bottom))}
   .tl-form input{font-size:16px}   /* <16px làm iOS tự phóng to trang khi gõ → mất 1 phần nội dung */
   .tl-send,.tl-mic{width:48px}
+  .tl-say{font-size:.74rem;padding:5px 12px}
   .tl-form{gap:6px}
 }
 @media print{.tl-fab,.tl-panel{display:none!important}}
@@ -1316,6 +1328,7 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
         <div class="tl-title">Trợ lý Giám định PTI</div>
         <div class="tl-sub" id="tl-sub">QT PTI.XCG.20 · QT 109 &amp; 110/2025 · NĐ 67/2023</div>
       </div>
+      <button type="button" id="tl-spk" class="tl-hbtn off" onclick="tlTtsToggle()" title="Tự đọc câu trả lời" aria-label="Tự đọc câu trả lời bằng tiếng Việt" aria-pressed="false" hidden>🔇</button>
       <button type="button" class="tl-hbtn" onclick="tlHome()" title="Về màn hình chủ đề" aria-label="Chủ đề">⌂</button>
       <button type="button" class="tl-hbtn" onclick="tlClear()" title="Xoá hội thoại" aria-label="Xoá hội thoại">⟲</button>
       <button type="button" class="tl-hbtn" onclick="tlToggle(false)" title="Đóng (Esc)" aria-label="Đóng">✕</button>
@@ -6894,7 +6907,7 @@ function tlToggle(open){
     tlFitTables(tlEl('tl-log'));
     // Điện thoại: không tự bật bàn phím khi mở (bàn phím che nửa màn hình, người dùng thường bấm chip chủ đề trước)
     if(!TL_MOBILE.matches)setTimeout(()=>tlEl('tl-input').focus(),30);
-  }else{if(typeof tlVoiceCancel==='function')tlVoiceCancel();fab.focus()}
+  }else{if(typeof tlVoiceCancel==='function')tlVoiceCancel();if(typeof tlSpeakStop==='function')tlSpeakStop();fab.focus()}
 }
 
 // ── Giao diện điện thoại ──
@@ -6955,6 +6968,7 @@ function tlPush(role,html,save=true){
   d.innerHTML=html;
   log.appendChild(d);
   tlFitTables(d);
+  if(role==='b'&&typeof tlSayAttach==='function')tlSayAttach(d,save);
   // Câu trả lời dài: cuộn tới đầu câu trả lời thay vì cuối
   log.scrollTop+=d.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
   if(save){TL_LOG.push({r:role,h:html});if(TL_LOG.length>TL_LOG_MAX)TL_LOG=TL_LOG.slice(-TL_LOG_MAX);tlSave()}
@@ -6969,6 +6983,7 @@ function tlRestore(){
 function tlClear(){
   TL_LOG=[];
   try{localStorage.removeItem(TL_LS_LOG)}catch(e){}
+  if(typeof tlSpeakStop==='function')tlSpeakStop();
   tlEl('tl-log').innerHTML='';
   tlHome();
 }
@@ -7057,9 +7072,203 @@ function tlVoiceToggle(){
       tlAsk(q);
     };
   }
+  if(typeof tlSpeakStop==='function')tlSpeakStop();   // tránh micro nghe lại chính tiếng trợ lý đang đọc
   try{tlRec.start()}catch(e){/* đang chạy dở — bỏ qua */}
 }
 if(TL_SR){const b=tlEl('tl-mic');if(b)b.hidden=false}
+// ── Đọc thành tiếng Việt (Web Speech Synthesis API) ──
+// Đọc câu trả lời của trợ lý bằng giọng vi-VN có sẵn trong thiết bị. Khác với micro (gửi âm thanh lên
+// máy chủ nhận dạng của trình duyệt), bộ đọc chạy hoàn toàn tại máy — không gửi gì ra ngoài.
+// Không có bộ đọc (trình duyệt quá cũ) → ẩn nút. Có bộ đọc mà thiếu giọng tiếng Việt → vẫn đọc bằng
+// giọng mặc định, kèm một lời nhắc duy nhất (phát âm sẽ sai, nhưng vẫn nghe được số liệu).
+const TL_TTS=window.speechSynthesis||null, TL_LS_TTS='pti_ai_tts';
+const TL_TTS_MAX=6000;      // cắt bớt câu trả lời quá dài (bảng hồ sơ tồn có thể hàng chục nghìn ký tự)
+const TL_TTS_CHUNK=170;     // Chrome tự ngắt utterance dài quá ~15 giây → chia nhỏ theo câu
+let TL_TTS_AUTO=false, tlTtsEl=null, tlTtsWarned=false;
+try{TL_TTS_AUTO=localStorage.getItem(TL_LS_TTS)==='1'}catch(e){}
+
+// Danh sách giọng nạp không đồng bộ: gọi getVoices() sớm để trình duyệt khởi động danh sách
+if(TL_TTS){try{TL_TTS.getVoices()}catch(e){}
+  try{TL_TTS.addEventListener('voiceschanged',()=>{try{TL_TTS.getVoices()}catch(e){}})}catch(e){}}
+function tlTtsVoice(){
+  if(!TL_TTS)return null;
+  let vs=[];try{vs=TL_TTS.getVoices()||[]}catch(e){}
+  return vs.find(v=>/^vi([-_]|$)/i.test(v.lang||''))||vs.find(v=>/viet/i.test(v.name||''))||null;
+}
+
+// Viết tắt → đọc đủ chữ. Xếp cụm DÀI trước cụm ngắn (HSBT trước BT) cho chắc; biên từ dùng \p{L} vì
+// \b của JS chỉ hiểu [A-Za-z0-9_] nên "NĐ", "TƯ" không bao giờ khớp \bNĐ\b.
+const TL_SAY_ABBR=[['HSBT','hồ sơ bồi thường'],['ĐNTT','đề nghị thanh toán'],['CLDV','chất lượng dịch vụ'],
+  ['GPLX','giấy phép lái xe'],['TLBT','tỷ lệ bồi thường'],['BKS','biển kiểm soát'],['GĐV','giám định viên'],
+  ['TNDS','trách nhiệm dân sự'],['VCX','vật chất xe'],['XCG','xe cơ giới'],['NT3','người thứ ba'],
+  ['NĐ','Nghị định'],['QĐ','Quyết định'],['TT','Thông tư'],['CV','công văn'],['QT','quy trình'],
+  ['PL','phụ lục'],['GĐ','giám định'],['BT','bồi thường'],['TƯ','tạm ứng'],['KH','khách hàng'],
+  ['GR','ga ra'],['SC','sửa chữa'],['PS','phát sinh'],['GQ','giải quyết'],['HS','hồ sơ'],
+  ['TB','trung bình'],['TN','tai nạn'],['YCBT','yêu cầu bồi thường']];
+const TL_SAY_W='\\p{L}\\d-';   // lớp ký tự coi là “trong một từ”: chữ (mọi bảng chữ), số, gạch nối
+let TL_SAY_RE=null;
+function tlSayAbbr(s){
+  if(!TL_SAY_RE)TL_SAY_RE=TL_SAY_ABBR.map(p=>{
+    try{return [new RegExp('(?<!['+TL_SAY_W+'])'+p[0]+'(?!['+TL_SAY_W+'])','gu'),p[1]]}
+    catch(e){                     // Safari <16.4 chưa có lookbehind → giữ lại ký tự đứng trước
+      return [new RegExp('(^|[^A-Za-z0-9-])'+p[0]+'(?![A-Za-z0-9-])','g'),'$1'+p[1]];
+    }
+  });
+  TL_SAY_RE.forEach(p=>{s=s.replace(p[0],p[1])});
+  return s;
+}
+
+// HTML câu trả lời → văn bản đọc được: bỏ chip/nút, bảng đọc theo "tên cột + giá trị", .tl-kv đọc "nhãn: giá trị"
+function tlSayFromNode(el){
+  const n=el.cloneNode(true);
+  n.querySelectorAll('.tl-chips,.tl-say-row,button,script,style').forEach(x=>x.remove());
+  n.querySelectorAll('table').forEach(t=>{
+    const rows=Array.from(t.rows);
+    const head=rows.length?Array.from(rows[0].cells).map(c=>c.textContent.trim()):[];
+    const body=rows.slice(1).map(r=>Array.from(r.cells).map((c,i)=>{
+      const v=c.textContent.trim();
+      if(!v||v==='-'||v==='–')return '';
+      return (head[i]?head[i]+' ':'')+v;
+    }).filter(Boolean).join(', ')).join('. ');
+    const p=document.createElement('p');p.textContent=body;t.replaceWith(p);
+  });
+  // .tl-kv là grid: con lẻ = nhãn, con chẵn = giá trị. Ô trống ('–') thì bỏ cả nhãn,
+  // đừng đọc "Ngày tai nạn: gạch".
+  n.querySelectorAll('.tl-kv').forEach(kv=>{
+    const ch=Array.from(kv.children);
+    for(let k=0;k<ch.length;k+=2){
+      const lab=ch[k], val=ch[k+1];
+      const v=val?val.textContent.trim():'';
+      if(!v||v==='-'||v==='–'){lab.remove();if(val)val.remove();continue}
+      lab.appendChild(document.createTextNode(': '));
+      val.appendChild(document.createTextNode('\n'));
+    }
+  });
+  // Dòng đầu thẻ hồ sơ: biển số và thẻ số ngày tồn nằm cạnh nhau → phải ngắt, nếu không
+  // "14A-123.45" dính "95 ngày" thành một dãy số vô nghĩa.
+  n.querySelectorAll('.tl-rec-h').forEach(h=>Array.from(h.children)
+    .forEach(c=>c.appendChild(document.createTextNode('\n'))));
+  n.querySelectorAll('br').forEach(b=>b.replaceWith(document.createTextNode('\n')));
+  n.querySelectorAll('p,li,h4,div').forEach(e=>e.appendChild(document.createTextNode('\n')));
+  return n.textContent;
+}
+
+function tlSayClean(s){
+  s=String(s||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+  // Số HSBT đầy đủ đọc rất dài và đoạn "/BT/" sẽ thành "bồi thường" → rút về "hồ sơ số 0001423" (gộp cả chữ dẫn đứng trước để không lặp)
+  s=s.replace(/(?:(?:số\s+)?(?:HSBT|hồ sơ)\s+)?(\d{5,9})\/BT\/[0-9A-Za-z._\/-]+/gi,'hồ sơ số $1');
+  s=tlSayAbbr(s);
+  s=s.replace(/\d{1,3}(?:\.\d{3})+/g,m=>m.replace(/\./g,''));                            // 1.234.567 → 1234567
+  s=s.replace(/(\d{2})\s?([A-Z]{1,2})[-\s]?(\d{3})[.\s]?(\d{2})(?!\d)/g,'$1 $2 $3 $4');  // biển số đọc rời
+  s=s.replace(/(\d)\.(\d{1,2}\s*(?:tr|tỷ|triệu|đ|%))/gu,'$1 phẩy $2');   // 1.2 tr → "1 phẩy 2 triệu" (tiền dùng dấu chấm thập phân)
+  s=s.replace(/(\d)\.(?=\d)/g,'$1 chấm ');                                      // 17.1.2c / biểu mẫu 20.35 → đọc "chấm", và không bị cắt thành câu rời
+  s=s.replace(/([A-Z])\.(?=\d)/g,'$1 ');                                        // XO.4.1 → “XO 4 chấm 1”, không bị hiểu là hết câu
+  s=s.replace(/(\d)\s*đ(?![\p{L}])/gu,'$1 đồng').replace(/(\d)\s*tr(?![\p{L}])/gu,'$1 triệu')
+     .replace(/(\d)\s*%/g,'$1 phần trăm');
+  s=s.replace(/≥/g,' lớn hơn hoặc bằng ').replace(/≤/g,' nhỏ hơn hoặc bằng ')
+     .replace(/→/g,' đến ').replace(/[·•]/g,'. ').replace(/[\/|]/g,' ').replace(/[–—]/g,' ');
+  s=s.replace(/(\d),(\d)/g,'$1 phẩy $2');
+  s=s.replace(/[*#_~`<>\[\]]/g,' ').replace(/ {2,}/g,' ');
+  s=s.split('\n').map(x=>x.trim()).filter(Boolean)
+     .map(x=>/[.!?:;,]$/.test(x)?x:x+'.').join(' ');
+  if(s.length>TL_TTS_MAX)
+    s=s.slice(0,TL_TTS_MAX).replace(/[^.!?]*$/,'')+' Phần còn lại mời bạn xem trên màn hình.';
+  return s.trim();
+}
+
+function tlSayChunks(s){
+  const parts=s.match(/[^.!?;:]+[.!?;:]*/g)||[s];
+  const out=[];let cur='';
+  parts.forEach(p0=>{
+    let p=p0.trim();if(!p)return;
+    while(p.length>TL_TTS_CHUNK){                      // câu quá dài: cắt ở khoảng trắng gần mốc
+      let cut=p.lastIndexOf(' ',TL_TTS_CHUNK);if(cut<40)cut=TL_TTS_CHUNK;
+      if(cur){out.push(cur);cur=''}
+      out.push(p.slice(0,cut).trim());p=p.slice(cut).trim();
+    }
+    if((cur+' '+p).trim().length>TL_TTS_CHUNK){if(cur)out.push(cur);cur=p}
+    else cur=(cur?cur+' ':'')+p;
+  });
+  if(cur)out.push(cur);
+  return out.filter(Boolean);
+}
+
+function tlSayUi(el){
+  tlTtsEl=el;
+  document.querySelectorAll('#tl-log .tl-say').forEach(b=>{
+    const on=!!el&&b.closest('.tl-msg')===el;
+    b.classList.toggle('on',on);
+    b.textContent=on?'⏹ Dừng đọc':'🔊 Đọc';
+  });
+  const h=tlEl('tl-spk');if(h)h.classList.toggle('speaking',!!el);
+}
+function tlSpeakStop(){
+  if(!TL_TTS)return;
+  try{TL_TTS.cancel()}catch(e){}
+  tlSayUi(null);
+}
+function tlSpeaking(){return !!TL_TTS&&(TL_TTS.speaking||TL_TTS.pending)}
+function tlSpeakNode(el){
+  if(!TL_TTS||!el)return;
+  const txt=tlSayClean(tlSayFromNode(el));
+  tlSpeakStop();
+  if(!txt)return;
+  const v=tlTtsVoice();
+  if(!v&&!tlTtsWarned){
+    tlTtsWarned=true;
+    tlPush('b','<p class="tl-muted tl-nosay">🔊 Thiết bị chưa có giọng tiếng Việt nên bộ đọc dùng giọng mặc định, '+
+      'phát âm có thể sai. Cài thêm giọng tiếng Việt trong phần giọng nói của hệ điều hành để nghe đúng hơn.</p>',false);
+  }
+  const chunks=tlSayChunks(txt);
+  tlSayUi(el);
+  chunks.forEach((c,i)=>{
+    const u=new SpeechSynthesisUtterance(c);
+    u.lang=(v&&v.lang)||'vi-VN';
+    if(v)u.voice=v;
+    u.rate=1;u.pitch=1;
+    if(i===chunks.length-1){
+      u.onend=()=>{if(tlTtsEl===el)tlSayUi(null)};
+      u.onerror=()=>{if(tlTtsEl===el)tlSayUi(null)};
+    }
+    try{TL_TTS.speak(u)}catch(e){}
+  });
+}
+// Nút 🔊 Đọc cuối mỗi câu trả lời: bấm lần nữa khi đang đọc chính nó → dừng
+function tlSayMsg(btn){
+  const m=btn.closest('.tl-msg');if(!m)return;
+  if(tlTtsEl===m&&tlSpeaking()){tlSpeakStop();return}
+  tlSpeakNode(m);
+}
+// Gắn nút đọc vào tin của trợ lý. Chèn sau khi đã gán innerHTML nên nút KHÔNG bị lưu vào TL_LOG
+// (tlPush lưu chuỗi html gốc, không lưu d.innerHTML). auto=true (tin thật, có lưu) thì tự đọc nếu đang bật.
+function tlSayAttach(d,auto){
+  if(!TL_TTS||d.querySelector('.tl-say-row')||d.querySelector('.tl-nosay'))return;
+  const row=document.createElement('div');
+  row.className='tl-say-row';
+  row.innerHTML='<button type="button" class="tl-say" data-tl-act="say" '+
+    'title="Đọc câu trả lời này bằng tiếng Việt">🔊 Đọc</button>';
+  d.appendChild(row);
+  if(auto&&TL_TTS_AUTO)tlSpeakNode(d);
+}
+function tlTtsBtnUi(){
+  const b=tlEl('tl-spk');if(!b)return;
+  b.textContent=TL_TTS_AUTO?'🔊':'🔇';
+  b.classList.toggle('off',!TL_TTS_AUTO);
+  b.title=TL_TTS_AUTO?'Tự đọc câu trả lời: ĐANG BẬT — bấm để tắt':'Tự đọc câu trả lời: đang tắt — bấm để bật';
+  b.setAttribute('aria-pressed',String(TL_TTS_AUTO));
+}
+// Bấm khi đang đọc → dừng ngay (không đổi thiết lập); bấm lúc im lặng → bật/tắt tự đọc
+function tlTtsToggle(){
+  if(!TL_TTS)return;
+  if(tlSpeaking()){tlSpeakStop();return}
+  TL_TTS_AUTO=!TL_TTS_AUTO;
+  try{localStorage.setItem(TL_LS_TTS,TL_TTS_AUTO?'1':'0')}catch(e){}
+  tlTtsBtnUi();
+  tlPush('b','<p class="tl-muted tl-nosay">🔊 '+(TL_TTS_AUTO
+    ?'Đã bật tự đọc câu trả lời bằng tiếng Việt.'
+    :'Đã tắt tự đọc. Vẫn có thể bấm 🔊 Đọc ở cuối từng câu trả lời.')+'</p>',false);
+}
+if(TL_TTS){const sb=tlEl('tl-spk');if(sb){sb.hidden=false;tlTtsBtnUi()}}
 // Chào hỏi / cảm ơn — trả lời ngắn, không đưa vào tìm kiếm (tránh "chào" khớp nhầm "chào giá")
 function tlSmallTalk(q){
   const qn=tlNorm(q);
@@ -7151,6 +7360,7 @@ document.addEventListener('click',ev=>{
   else if(act==='rec')tlAsk(b.dataset.hsbt);
   else if(act==='open')tlOpenSearch(b.dataset.v,b.dataset.kind);
   else if(act==='setgdv')tlSetGdv(b.dataset.gdv);
+  else if(act==='say')tlSayMsg(b);
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'){const p=tlEl('tl-panel');if(p&&!p.hidden)tlToggle(false)}
