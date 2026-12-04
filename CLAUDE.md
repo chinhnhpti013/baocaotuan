@@ -499,8 +499,10 @@ lộ ra nếu nạp bằng file xlsx** (ô trong xlsx là **số thật**, khôn
 |---|---|
 | `XCG05_HSBT` bản 09/2026 | `"2,619,000"` — dấu **phẩy** |
 | `XCG05_HSBT` bản 12/2026 | `"2.335.000"` — dấu **chấm** |
-| `ty-le-bt` | `"33,780,203,995"` — dấu **phẩy** |
-| `DoanhthuKenh` | `"1,310,999"` — dấu **phẩy** (có hàm riêng `kenhMoney()`/`kenhScale()`) |
+| `ty-le-bt` bản 11/2026 | `"33,780,203,995"` · TLBT `"49.18"` — dấu **phẩy** |
+| `ty-le-bt` bản 12/2026 | `"34.499.264.491"` · TLBT `"52,75"` — dấu **chấm** (phẩy thành dấu thập phân) |
+| `DoanhthuKenh` bản 11/2026 | `"1,310,999"` — dấu **phẩy** (hàm riêng `kenhMoney()`/`kenhScale()`) |
+| `DoanhthuKenh` bản 12/2026 | `"437.000"` — dấu **chấm**; `kenhMoney` đọc đúng sẵn, `kenhScale` tự về **1** |
 
 `parseMoney()` bản cũ chỉ bỏ dấu phẩy → `parseFloat("2.335.000")` = **2,335 đồng**. Hậu quả
 đo được: tổng *Tiền ước/duyệt BT* tụt từ ~21 tỷ xuống **5,1 triệu**, TLBT theo kênh ra
@@ -513,9 +515,15 @@ lộ ra nếu nạp bằng file xlsx** (ô trong xlsx là **số thật**, khôn
   `"5,000,000; 5,000,000"` ở hồ sơ `0060968/000-013/0001662/BT/013-012/XO/2026` (kênh SH).
   Gộp cả ô ra 50.000 tỷ, kéo KPI "Tổng BT ước/duyệt" của cả phòng lên **50.021 tỷ**.
   `parseMoney` bản cũ dừng ở dấu `;` nhờ hành vi của `parseFloat` — giữ đúng hành vi đó.
-- Dùng bởi `parseMoney`, `parseTon`, `isResolved` và 2 chỗ đọc *Số ngày tồn* của tab Tra
-  cứu. **Không** áp vào `parsePct`/`parseDThu` (sheet ty-le-bt) và `kenhMoney`/`kenhScale`
-  (sheet DoanhthuKenh) — 2 sheet đó đã có cách đọc riêng đã đối chiếu từng ô.
+- Dùng bởi `parseMoney`, `parseTon`, `isResolved`, 2 chỗ đọc *Số ngày tồn* của tab Tra
+  cứu, và **từ 04/12/2026 cả `parsePct`/`parseDThu` của sheet `ty-le-bt`**.
+- ⚠️ **Sheet `ty-le-bt` cũng đã dẫm phải đúng cái bẫy này (04/12/2026)**: bản 12/2026 đổi sang
+  dấu chấm, `parseDThu` cũ (chỉ bỏ dấu phẩy) đọc `"34.499.264.491"` ra **34đ** và `parsePct` cũ
+  đọc `"52,75"` ra **5275%** — bảng TLBT theo nghiệp vụ hiện *34đ / 5275.00%*. Nay cả hai đi
+  qua `numStr` nên đọc được **cả hai kiểu**; đã kiểm 23/23 ca. **Đừng** quay về bản
+  `.replace(/,/g,'')` dù sheet có lúc trở lại dấu phẩy.
+- `kenhMoney`/`kenhScale` (sheet DoanhthuKenh) **vẫn giữ cách đọc riêng** — đã đối chiếu từng ô
+  và chạy đúng với cả 2 kiểu (dấu chấm: `"437.000"` → 437.000đ, `kenhScale` trả 1).
 - Đã kiểm **21/21 ca** gồm cả `(1.234)` → −1234, `"40.000.000 VND"`, `"1.234."`, `abc` → 0.
 
 ### Đo thật sau khi chuyển nguồn (dữ liệu 03/12/2026 — 2.445 HS, Chrome headless)

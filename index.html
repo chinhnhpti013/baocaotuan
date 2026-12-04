@@ -1751,13 +1751,19 @@ window.ptiTlbtCb=function(resp){
       if(xi<0)return;
       const code=String(v[xi]).trim();
       const name=String(v[xi+1]||'').trim();
+      /* ⚠ Sheet này ĐỔI KIỂU PHÂN NHÓM NGHÌN theo từng bản xuất của hệ thống — phải
+         đọc được cả HAI kiểu, đừng quay về bản chỉ bỏ dấu phẩy:
+           • bản 11/2026: "33,780,203,995" · TLBT "52.75"   (phẩy = nghìn)
+           • bản 12/2026: "34.499.264.491" · TLBT "52,75"   (chấm = nghìn, phẩy = thập phân)
+         Bản cũ đọc bản 12/2026 ra doanh thu 34đ và TLBT 5275% (đã dẫm phải thật 04/12/2026).
+         numStr() phân biệt nghìn/thập phân theo số chữ số sau dấu cuối — xem mục
+         "ĐỊNH DẠNG SỐ" trong CLAUDE.md. */
       function parsePct(raw){
-        const s=String(raw||0).replace(/,/g,'').replace(/%/,'').trim();
-        const n=parseFloat(s)||0;
+        const n=parseFloat(numStr(String(raw==null?'':raw).replace(/%/g,'')))||0;
         // Nếu đã là dạng thập phân (0.267) → nhân 100 · giữ 2 số thập phân
         return n>0&&n<1?Math.round(n*10000)/100:Math.round(n*100)/100;
       }
-      function parseDThu(raw){return parseFloat(String(raw||0).replace(/[,\s]/g,''))||0;}
+      function parseDThu(raw){return parseFloat(numStr(raw))||0;}
       // TLBT (%) nằm cố định ở cột K (index 10) trong sheet ty-le-bt
       data.push({
         code,name,
