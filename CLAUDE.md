@@ -30,9 +30,10 @@ bao-cao-tuan/
 │   ├── logo-ptisos.png
 │   └── tro-ly-gdv-kb.js ← Bộ tri thức Trợ lý GĐV (quy trình PTI) — xem mục "Trợ lý ảo GĐV"
 ├── data/
-│   └── Dulieu.enc      ← **Gói dữ liệu đã mã hoá** (AES-256-GCM) — nguồn chạy thật của
-│                          trang web. Do hộp "Đóng gói dữ liệu" ở tab Tiện ích tạo ra.
-│                          Commit file này; KHÔNG bao giờ đặt .xlsx/.csv thô ở đây
+│   └── (trống)         ← **Gói mã hoá `Dulieu.enc` đã gỡ 04/12/2026** cùng cơ chế mật
+│                          khẩu. Nguồn chạy thật nay là bản CSV xuất bản của Google
+│                          Sheet — xem mục "Nguồn dữ liệu khi chạy thật".
+│                          KHÔNG bao giờ đặt .xlsx/.csv thô ở đây
 ├── input/
 │   └── Dulieu.xlsx     ← Dữ liệu nguồn ở máy (đã .gitignore), dùng để đóng gói
 ├── output/
@@ -47,7 +48,8 @@ bao-cao-tuan/
 │   ├── Quy_trinh.md    ← Đặc tả logic báo cáo
 │   ├── Quy_trinh.docx
 │   ├── bo-dem-truy-cap.md ← Hướng dẫn thiết lập Firebase cho bộ đếm (xem mục "Bộ đếm")
-│   └── ma-hoa-du-lieu.md  ← **Mật khẩu = khoá giải mã** (xem mục "Mã hoá dữ liệu")
+│   └── ma-hoa-du-lieu.md  ← **Đặc tả cơ chế mã hoá ĐÃ GỠ 04/12/2026** — giữ lại làm
+│                          ghi chép; muốn dựng lại thì lấy mã từ commit trước 04/12
 │   (docs/Kho tri thức/ ĐÃ XOÁ 23/11/2026 — 179 file / 340 MB, chuyển vào Thùng rác
 │    Windows sau khi đối chiếu đủ nguồn. Bản gốc nay chỉ còn trên Google Drive —
 │    xem mục "Kho tri thức trên Google Drive")
@@ -310,7 +312,7 @@ Bản xuất của hệ thống ghi số có **dấu phẩy phân nhóm nghìn**
 - Hệ số ×1.000 xác định **theo cả cột** (`kenhScale`), không đoán từng ô: ô số của cột đều < 1.000 → cột đang bị chia 1.000. Sheet về sau được dán lại thành số đồng thật (max ≥ 1.000) thì hệ số **tự về 1**, không phải sửa code.
 - Ô 1 nhóm phẩy: ô chữ `131,101` và ô số `131,101` cho **cùng kết quả** (`131×1000 + 101`) nên không cần phân biệt.
 - Đã kiểm chéo bằng quan hệ **thuế = 10% phí** trên toàn bộ dòng: 230 ô nguyên mơ hồ (`437` có thể là 437 hay 437.000) **đều** khớp nhánh ×1.000, không ô nào khớp nhánh ×1.
-- ⛔ **Hết hiệu lực từ 01/12/2026** — sheet đã dừng xuất bản và chuyển sang "Bị hạn chế"; doanh thu theo kênh nay đi vào qua gói `data/Dulieu.enc` (đóng gói từ file Google Sheet tải về dạng `.xlsx` đủ 3 sheet). Giữ đoạn dưới vì nó ghi lại cách đọc đúng định dạng số của sheet này.
+- ✅ **Chạy lại từ 04/12/2026** — sheet đã xuất bản lại; đo thật `pub?gid=1569610723` → **200 · 715.124 byte**, `kenhScale` tự nhận **1000**, tổng `PHI_PS_LK` = **33,882 tỷ**, 21 mã kênh (hợp của 2 nguồn), TLBT chung **62,8%**. Giai đoạn 01/12 → 04/12/2026 sheet bị đóng nên khối này đi qua gói `data/Dulieu.enc` (nay đã gỡ).
 - ✅ **Sheet đã được xuất bản (23/11/2026)**: người dùng chọn *Tệp ▸ Chia sẻ ▸ Xuất bản lên web ▸ **Toàn bộ tài liệu** ▸ CSV*, `GDRIVE_PUB_ID` **không đổi**. Đo lại ngay sau đó: `pub?gid=1569610723` → **200**, 2.782 dòng, `kenhScale` tự nhận **1000**, tổng `PHI_PS_LK` = **33,119 tỷ**, 13 mã kênh — khớp số đã đo trước đó. Không phải sửa dữ liệu trong sheet, cũng không phải sửa code. Trang vẫn phải chạy qua https (GitHub Pages) vì CSV xuất bản không cho `Origin: null` của `file://`.
 
 ### ⚠️ Cửa kiểm soát doanh thu — đừng bỏ
@@ -436,42 +438,118 @@ Infographic tính toán theo địa bàn (không phải GĐV):
 `tyGQ = Math.round(resolved / tongCanGQ * 1000) / 10` → kết quả là % (vd: 75.6%)
 ⚠️ Lưu ý: phải nhân 1000 rồi chia 10 (không phải nhân 10 chia 10) để ra đúng đơn vị %.
 
-## Mã hoá dữ liệu — mật khẩu LÀ khoá giải mã (01/12/2026)
+## Nguồn dữ liệu khi chạy thật — CSV "Xuất bản lên web" của Google Sheet (04/12/2026)
 
-Chi tiết đầy đủ ở **`docs/ma-hoa-du-lieu.md`**. Tóm tắt những gì không được làm sai:
+Mở trang là **tự tải ngay**, **không có màn đăng nhập**. Người dùng chốt hướng này ngày
+04/12/2026 để khỏi phải đóng gói dữ liệu thủ công mỗi lần cập nhật: sửa Google Sheet là
+trang đổi theo.
 
 | Thành phần | Vai trò |
 |---|---|
-| `data/Dulieu.enc` | Gói dữ liệu đã mã hoá — **nguồn chạy thật** của trang. Header: `PTIENC01`(8) + ver(1) + cờ gzip(1) + số vòng PBKDF2(4, LE) + salt(16) + IV(12) = 42 byte, rồi ciphertext |
-| `encDeriveKey` | PBKDF2-SHA256 → AES-256-GCM 256 bit. Đầu vào khoá = `user.trim().toLowerCase() + "\0" + pass` — **đổi cách ghép là mọi gói cũ chết** |
-| `ENC_ITER` = 1.200.000 | Số vòng PBKDF2. Đo thật trên máy đang dùng: 600k = 76ms, 1,2tr ≈ 150ms. **Hạ số này là hạ thẳng chi phí dò mật khẩu** — đừng hạ để "mở nhanh hơn". Gói đọc số vòng **từ header** nên gói cũ vẫn mở được sau khi đổi hằng |
-| `encPack` / `encOpen` | Đóng/mở gói. `encOpen` ném lỗi mang cờ `wrongPass` khi thẻ GCM không khớp |
-| `encApplyBundle` | Nạp gói vào báo cáo. ⚠️ Đặt `PACK_TLBT`/`PACK_KENH` **trước** `renderAll()` vì `renderAll()` gọi `loadTlbtSheet()`/`loadKenhSheet()` |
-| `ptiUnlock` | Tải gói → giải mã → render. HTTP 404 (hoặc `file://`) → ném lỗi cờ `noEnc` → rơi về màn chọn nguồn kèm ghi chú `#upload-note` |
-| `packBoxHTML()` · `packBuild()` | Hộp "🔐 Đóng gói dữ liệu mã hoá" ở **tab Tiện ích** — tạo `.enc` ngay trong trình duyệt |
-| `extractSideSheets(wb)` | Đọc `ty-le-bt` / `DoanhthuKenh` nếu file xlsx có kèm. Dùng chung cho `loadFile()` và `packBuild()` để 2 đường không hiểu dữ liệu khác nhau. ⚠️ `raw:false` — giữ ô dạng **chuỗi** như bản CSV, vì `kenhScale()`/`kenhMoney()` phân biệt ô chữ với ô số |
+| `GDRIVE_PUB_ID` | ID "Xuất bản lên web" (`2PACX-…`). **Không đổi** qua các lần dừng/bật lại xuất bản của file này — đã đo 04/12/2026 |
+| `GDRIVE_GID` = `101924388` | sheet **XCG05_HSBT** (dữ liệu hồ sơ) |
+| `GDRIVE_TLBT_GID` = `2043055541` | sheet **ty-le-bt** — từ 04/12/2026 đọc bằng CSV xuất bản, **không còn qua gviz** |
+| `GDRIVE_KENH_GID` = `1569610723` | sheet **DoanhthuKenh** (Đợt 3) |
+| `loadFromGoogleDrive()` | đường chính; lỗi → dự phòng JSONP gviz → `_driveFail()` |
+| `initSession` (IIFE cuối khối auto-load) | gắn `loadFromGoogleDrive` vào `DOMContentLoaded`. Chờ DOMContentLoaded vì `show()` gọi `vcTheme()` mà `#visit-counter` nằm **sau** thẻ `<script>` |
+| `_driveFail(msg)` | về màn chọn nguồn + **bật `#upload-note`** + alert nêu 3 nguyên nhân. Phải tự bật ghi chú: không còn màn đăng nhập nào bật nó nữa |
 
-- ⚠️ **Không còn mật khẩu/hash/cờ đăng nhập nào trong mã nguồn.** Bản cũ ghi thẳng cặp tài khoản–mật khẩu vào hằng `USERS` rồi đặt `sessionStorage.pti_auth='1'` — gõ 1 dòng Console là vào. Đừng thêm lại bất kỳ "cờ đã đăng nhập" nào: vào được = giải mã được.
-- ⚠️ **Không ghi khoá hay mật khẩu vào localStorage/sessionStorage.** Trang nạp script từ CDN (Chart.js, SheetJS, Firebase) nên mọi thứ trong storage coi như đọc được. Đổi lại: tải lại trang phải nhập mật khẩu lần nữa — **cố ý**, đừng "sửa cho tiện".
-- ⚠️ **Mật khẩu cũ đã lộ vĩnh viễn** (còn trong lịch sử git công khai). Mọi chú thích/ví dụ trong mã **không được** nhắc lại chuỗi đó.
-- ✅ **Đã bịt đường công khai của Google Sheet (01/12/2026)** — hai thao tác thủ công, phải làm **cả hai**: (1) *Tệp ▸ Chia sẻ ▸ Xuất bản lên web ▸ Dừng xuất bản*; (2) *Chia sẻ ▸ Quyền truy cập chung ▸ **Bị hạn chế***. Chỉ làm (1) thì `gviz/tq` vẫn trả **200 · 2.385 hồ sơ** đủ cột `Tên chủ xe`. Trước khi bịt, bản CSV xuất bản trả HTTP 200 · 1.695.876 byte **không cần mật khẩu**. Không sửa bằng code được, và **connector Drive ở đây chỉ cấp được quyền, không gỡ được quyền** (`share_file` chỉ nâng vai trò; không có tool xoá permission) — nên đừng hứa với người dùng là sẽ tự tắt hộ.
-- ⚠️ Gói nằm trên repo công khai → **dò mật khẩu offline không giới hạn**. `packPwdIssue()` bắt ≥12 ký tự, không chứa tên tài khoản, không toàn chữ số — đừng nới.
-- `initSession()` (tự tải Drive khi mở trang) **đã xoá**. Mọi đường đọc Google Drive nay **đã hỏng hẳn** (401) — đúng ý đồ; xem banner ở mục "Màn hình đăng nhập".
-- Đo thật (2.204 hồ sơ, Chrome headless): JSON thô 3.557 KB → gói **427,8 KB** (gzip 8,3:1); giải mã ra **2.204/2.204 dòng khớp hoàn toàn**; sai mật khẩu, sai tài khoản, sửa 1 byte trong gói đều bị chặn; sau `ptiUnlock` dashboard vẽ đủ 23 bảng, **0 lỗi JS**; `localStorage` chỉ còn khoá Firebase.
+> Lấy lại gid khi Sheet thay đổi: mở `https://docs.google.com/spreadsheets/d/e/<PUB_ID>/pubhtml`
+> rồi đọc các `gid=` trong đó (không cần trình duyệt: `curl -sL … | grep -o 'gid=[0-9]*'`).
 
-## Màn hình đăng nhập — mở khoá, rồi 2 lựa chọn nguồn dự phòng
+### ⚠️ Đánh đổi đã chốt — đừng "sửa" bằng cách thêm lại đăng nhập
 
-Màn đăng nhập nay là **màn mở khoá** (xem mục trên). Khi chưa có `data/Dulieu.enc`, trang chuyển sang màn chọn nguồn với 2 card song song:
+Bản CSV xuất bản là **công khai**: ai có liên kết cũng tải được toàn bộ hồ sơ kèm cột
+`Tên chủ xe`, không cần mật khẩu. Đo thật 04/12/2026: `pub?output=csv` → **HTTP 200 ·
+1.712.685 byte · 2.445 hồ sơ**; và quyền file lúc đó còn ở mức `anyoneWithLink: reader`
+nên `gviz/tq` cũng trả **200 · 3,2 MB**.
 
-> ## ⛔ ĐƯỜNG GOOGLE DRIVE ĐÃ CHẾT TỪ 01/12/2026 — phần dưới là ghi chép lịch sử
+- **ĐỪNG thêm lại màn đăng nhập hay bất kỳ cờ "đã đăng nhập" nào.** Dữ liệu đã công khai
+  thì đăng nhập chỉ tạo cảm giác an toàn giả. Bản đầu từng ghi thẳng cặp tài khoản/mật
+  khẩu vào hằng `USERS` trong chính file công khai này — gõ 1 dòng Console là vào.
+- **Muốn đóng dữ liệu lại thì phải bịt ở Google Sheet, không sửa được bằng code**: *Dừng
+  xuất bản* **VÀ** *Quyền truy cập chung = Bị hạn chế* — **hai thiết lập khác nhau**,
+  thiếu một cái là vẫn hở (chỉ dừng xuất bản thì `gviz/tq` vẫn trả đủ dữ liệu, mà
+  `GDRIVE_FILE_ID` nằm sẵn trong `index.html` công khai).
+- Cơ chế **gói mã hoá `data/Dulieu.enc`** (mật khẩu = khoá giải mã) đã **gỡ** trong cùng
+  lần sửa này: `ptiUnlock`/`encPack`/`encOpen`/`encApplyBundle`, hộp "Đóng gói dữ liệu" ở
+  tab Tiện ích, CSS `.pack-*`, màn đăng nhập và CSS `.login-*` đều đã xoá; file `.enc`
+  cũng đã `git rm` (không còn hàm nào đọc, mà để lại trên repo công khai thì mật khẩu cũ
+  bị dò offline vô hạn trong khi không ai còn đổi nó). Đặc tả vẫn còn ở
+  `docs/ma-hoa-du-lieu.md`; **mã nguồn lấy lại từ commit trước 04/12/2026**, đừng dựng
+  lại bằng trí nhớ.
+
+### Đường dự phòng: nạp `Dulieu.xlsx` từ máy — PHẢI GIỮ
+
+Máy cơ quan có phần mềm bảo mật (Trellix) **chặn liên kết Google**, ở đó file xlsx ở máy
+là đường nạp **duy nhất**. Hai lối vào: card "Tải file từ máy tính" ở màn chọn nguồn và
+nút **📤 Tải file từ máy** trên topbar dashboard. File xlsx tải cả Google Sheet về (đủ 3
+sheet) thì `extractSideSheets()` lấy luôn `ty-le-bt`/`DoanhthuKenh` qua `PACK_TLBT`/
+`PACK_KENH`, khỏi gọi mạng.
+
+Đo thật (Chrome headless, chặn `docs.google.com`): về đúng màn chọn nguồn, `#upload-note`
+bật `display:block`, alert nêu 3 nguyên nhân, **0 lỗi JS**.
+
+### ⚠️⚠️ ĐỊNH DẠNG SỐ: phải đọc được CẢ dấu phẩy LẪN dấu chấm — `numStr()`
+
+Đây là lỗi **đã dẫm phải thật** khi chuyển nguồn sang CSV ngày 04/12/2026, và nó **không
+lộ ra nếu nạp bằng file xlsx** (ô trong xlsx là **số thật**, không mang dấu phân nhóm):
+
+| Sheet | Kiểu phân nhóm nghìn |
+|---|---|
+| `XCG05_HSBT` bản 09/2026 | `"2,619,000"` — dấu **phẩy** |
+| `XCG05_HSBT` bản 12/2026 | `"2.335.000"` — dấu **chấm** |
+| `ty-le-bt` | `"33,780,203,995"` — dấu **phẩy** |
+| `DoanhthuKenh` | `"1,310,999"` — dấu **phẩy** (có hàm riêng `kenhMoney()`/`kenhScale()`) |
+
+`parseMoney()` bản cũ chỉ bỏ dấu phẩy → `parseFloat("2.335.000")` = **2,335 đồng**. Hậu quả
+đo được: tổng *Tiền ước/duyệt BT* tụt từ ~21 tỷ xuống **5,1 triệu**, TLBT theo kênh ra
+**0,0%**. Nay mọi chỗ đọc số của hồ sơ đi qua **`numStr(v)`**:
+
+- Quy tắc: dấu cuối cùng là dấu **thập phân** nếu sau nó **không phải đúng 3 chữ số**, hoặc
+  nếu nó **khác loại** với các dấu đứng trước; mọi dấu còn lại là phân nhóm nghìn. Nhờ vậy
+  `49.17` → 49,17 còn `40.000` → 40.000 đồng.
+- ⚠️ **Chỉ lấy số ĐẦU TIÊN trong ô.** Dữ liệu thật có ô ghi **hai số trong một ô**:
+  `"5,000,000; 5,000,000"` ở hồ sơ `0060968/000-013/0001662/BT/013-012/XO/2026` (kênh SH).
+  Gộp cả ô ra 50.000 tỷ, kéo KPI "Tổng BT ước/duyệt" của cả phòng lên **50.021 tỷ**.
+  `parseMoney` bản cũ dừng ở dấu `;` nhờ hành vi của `parseFloat` — giữ đúng hành vi đó.
+- Dùng bởi `parseMoney`, `parseTon`, `isResolved` và 2 chỗ đọc *Số ngày tồn* của tab Tra
+  cứu. **Không** áp vào `parsePct`/`parseDThu` (sheet ty-le-bt) và `kenhMoney`/`kenhScale`
+  (sheet DoanhthuKenh) — 2 sheet đó đã có cách đọc riêng đã đối chiếu từng ô.
+- Đã kiểm **21/21 ca** gồm cả `(1.234)` → −1234, `"40.000.000 VND"`, `"1.234."`, `abc` → 0.
+
+### Đo thật sau khi chuyển nguồn (dữ liệu 03/12/2026 — 2.445 HS, Chrome headless)
+
+Số bản ghi CSV **2.445 = 2.445** của dashboard. Tổng BT ước/duyệt **21,3 tỷ** · Đã chi trả
+**19,3 tỷ** (trả KH 2,622 + trả GR 16,667) · giảm trừ 1,228 tỷ. Khối kênh: DT **33,882 tỷ**
+· BT **21,280 tỷ** · TLBT chung **62,8%** · 21 mã kênh. `ty-le-bt` qua CSV: XO **33,8 tỷ**
+· TLBT **49,17%** (khớp số đo khi còn đọc bằng gviz). Dashboard vẽ **29 bảng · 12 biểu đồ**;
+`overflowX = 0` và **0 lỗi JS** ở 1600/1280/1100/780px trên **cả 7 pane**. `localStorage`
+chỉ còn khoá Firebase của bộ đếm — **không** lưu dòng hồ sơ nào.
+
+## Màn chọn nguồn dữ liệu (`#upload-screen`) — chỉ hiện khi tải Drive lỗi
+
+**Không còn màn đăng nhập** (xoá 04/12/2026 — xem mục trên). Luồng mở trang:
+`#loading-screen` (hiện sẵn, khỏi nháy trắng) → tải CSV → `#dashboard`. Tải lỗi thì
+`_driveFail()` chuyển sang `#upload-screen` với 2 card song song:
+
+> ### 📜 Ghi chép lịch sử — 01/12 → 04/12/2026 đường Drive từng bị đóng hẳn
 >
-> Google Sheet `Dulieu` nay **dừng xuất bản** *và* **chia sẻ ở mức "Bị hạn chế"** (quyền của file chỉ còn đúng 1 dòng `owner`). Đo thật sau khi đổi, không đăng nhập, không cookie — **cả 7 đường đều trả 401**: `pub?…output=csv` (cả 2 gid) · `pubhtml` · `gviz/tq` · `export?format=xlsx` · `export?format=csv` · `/edit`.
+> **01/12/2026**: Google Sheet bị *dừng xuất bản* **và** đặt *Bị hạn chế*; đo thật khi đó
+> **cả 7 đường đều trả 401** (`pub?…output=csv` cả 2 gid · `pubhtml` · `gviz/tq` ·
+> `export?format=xlsx` · `export?format=csv` · `/edit`). Nguồn chạy thật khi đó là gói mã
+> hoá `data/Dulieu.enc`.
 >
-> ⚠️ **Bài học, đừng lặp lại**: *dừng xuất bản* và *chia sẻ bằng liên kết* là **hai thiết lập khác nhau**. Sau khi chỉ dừng xuất bản, các URL `/pub` trả 401 nhưng `gviz/tq` vẫn trả **200 · 3,58 MB · 2.385 hồ sơ** đủ cột `Tên chủ xe`, vì file vẫn để `anyoneWithLink`. Mà `GDRIVE_FILE_ID` thì nằm sẵn trong `index.html` công khai. Phải tắt **cả hai**.
+> **04/12/2026**: người dùng **bật lại cả hai** (xuất bản toàn bộ tài liệu + `anyoneWithLink`)
+> và chốt dùng CSV làm nguồn chính; `GDRIVE_PUB_ID` **không đổi** sau lần dừng/bật lại này.
 >
-> Service account `bao-cao-tuan-sa@…` (luồng Make ghi dữ liệu vào sheet) cũng đã bị gỡ — người dùng xác nhận **đã bỏ hẳn luồng Make**, nay tự làm `Dulieu.xlsx` trên máy.
+> ⚠️ **Bài học vẫn còn giá trị**: *dừng xuất bản* và *chia sẻ bằng liên kết* là **hai thiết
+> lập khác nhau**. Chỉ dừng xuất bản thì `/pub` trả 401 nhưng `gviz/tq` vẫn trả **200 ·
+> 3,58 MB · 2.385 hồ sơ** đủ cột `Tên chủ xe`, vì file còn để `anyoneWithLink` — mà
+> `GDRIVE_FILE_ID` nằm sẵn trong `index.html` công khai. Muốn đóng thì phải tắt **cả hai**.
 >
-> Hệ quả: `loadFromGoogleDrive()`, `_loadDriveViaGviz()`, `loadTlbtSheet()`, `loadKenhSheet()` đi đường mạng đều hỏng. Mã vẫn giữ (vô hại, và là nơi chép lại các bài học đọc dữ liệu), nhưng **nguồn chạy thật là `data/Dulieu.enc`**. Đừng "sửa cho Drive chạy lại" — chính nó là chỗ làm lộ dữ liệu.
+> Service account `bao-cao-tuan-sa@…` (luồng Make ghi dữ liệu vào sheet) đã bị gỡ — người
+> dùng xác nhận **đã bỏ hẳn luồng Make**, nay tự làm `Dulieu.xlsx` trên máy rồi dán vào Sheet.
 
 | Lựa chọn | Mô tả |
 |----------|-------|
@@ -479,7 +557,7 @@ Màn đăng nhập nay là **màn mở khoá** (xem mục trên). Khi chưa có 
 | **Upload file** | Kéo thả hoặc chọn file `.xlsx` từ máy tính |
 
 - Google Drive file ID: `1KqAQmNh9W-C8MsbWuYrywnNouGC4t2ISwRMa7oYH4_0` · Sheet GID: `101924388` (cố định, không có ô nhập URL)
-- ~~File phải chia sẻ "Bất kỳ ai có liên kết" mới tải được~~ → **đây chính là lỗ hổng**; đã tắt 01/12/2026, file nay ở mức **Bị hạn chế**.
+- File đang chia sẻ ở mức **"Bất kỳ ai có liên kết"** *và* **đã xuất bản lên web** (đo thật 04/12/2026: `anyoneWithLink: reader`). Đây là điều kiện để trang chạy, đồng thời **chính là chỗ dữ liệu công khai** — xem mục "Đánh đổi đã chốt" ở trên.
 - Hàm tải: `loadFromGoogleDrive()` — luôn dùng `GDRIVE_FILE_ID`, không đọc input từ người dùng. Luồng: fetch CSV xuất bản → `XLSX.read(text,{type:'string',raw:true})` → `_applyDriveRaw(cols)`; nếu fetch/parse lỗi → `_loadDriveViaGviz(fileId)` với cờ `window.__driveViaGvizFallback=true` → `_processGvizData` → `_applyDriveRaw`. Lỗi xử lý chung đi qua `_driveFail(msg)`
 - ⚠️ **Vì sao không chỉ dùng gviz (09/2026)**: gviz tự đoán kiểu mỗi cột theo các hàng đầu; cột bị đoán là `number` sẽ trả `null` cho mọi ô dạng chữ (Sheet locale VN giữ `"2,619,000"` là chữ). Thực tế mất 1497/1914 ô `Tiền BT đã trả cho GR` + ô tiền ở `Tiền giảm trừ BT`, `Tiền chia sẻ rủi ro`, `Tiền cứu hộ`, `Tiền TƯ cho KH`, `Tiền BT đã trả cho KH` → KPI Đã chi trả hiện 39.340đ thay vì 15,2 tỷ. Các tham số `range`/`select` không ép được kiểu ổn định.
 - ⚠️ `raw:true` khi parse CSV là **bắt buộc** — không có nó SheetJS đổi `"11/09/2026"` thành ngày kiểu Mỹ (tháng/ngày đảo)
@@ -511,7 +589,8 @@ Hai key còn lại, đều **không chứa dữ liệu hồ sơ**:
 - Trợ lý GĐV: `pti_ai_log` (hội thoại, tối đa 40 tin), `pti_ai_gdv` (mã "GĐV của tôi") và `pti_ai_tts` (bật/tắt tự đọc thành tiếng).
 - Liên kết hồ sơ: `pti_claim_ids` — bảng tra `{số HSBT: Id}`, xem mục "Liên kết số HSBT".
 
-Mở lại trang = nhập lại mật khẩu (khoá chỉ nằm trong RAM) — xem mục "Mã hoá dữ liệu".
+Mở lại trang = **tự tải lại từ Google Drive**, không phải nhập gì — xem mục "Nguồn dữ liệu
+khi chạy thật". Không có mật khẩu, không có cờ đăng nhập nào.
 
 ## Bộ đếm lượt truy cập & người đang xem (`#visit-counter`, 11/2026)
 
@@ -718,7 +797,9 @@ Mỗi tab có màu gradient riêng, hiệu ứng nổi/nhấn kiểu nút 3D v�
 
 - `parseDate(v)` — hàm global duy nhất parse ngày (Excel serial, Date, string). Không tạo bản sao cục bộ trong các hàm khác.
 - `gdvKey(r)` — lấy mã GĐV từ `r['GĐV thụ lý'] || r['Mã GĐV']`
-- `parseTon(v)` — parse số ngày tồn, trả về `null` nếu `n <= 0`
+- `numStr(v)` — **chuẩn hoá chuỗi số, dùng trước mọi `parseFloat` đọc dữ liệu hồ sơ**: đọc được cả `1.234.567` lẫn `1,234,567`, và chỉ lấy **số đầu tiên** trong ô. Xem mục "ĐỊNH DẠNG SỐ" — sai chỗ này là tổng tiền lệch cả nghìn lần
+- `parseTon(v)` — parse số ngày tồn (qua `numStr`), trả về `null` nếu `n <= 0`
+- `parseMoney(v)` — parse số tiền (qua `numStr`), trả về `0` nếu không hợp lệ
 - `parseMoney(v)` — parse số tiền, trả về `0` nếu không hợp lệ
 
 ## Đặc tả 3 báo cáo gốc BC1 / BC2 / BC3 (nay đã gộp)

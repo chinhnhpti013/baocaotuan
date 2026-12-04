@@ -1,6 +1,20 @@
 # Mã hoá dữ liệu báo cáo — mật khẩu là khoá giải mã
 
-> Áp dụng từ **01/12/2026**. Thay cho cơ chế đăng nhập cũ (so chuỗi trong mã nguồn).
+> ## ⛔ HẾT HIỆU LỰC TỪ 04/12/2026 — tài liệu này là GHI CHÉP LỊCH SỬ
+>
+> Cơ chế mô tả dưới đây **đã gỡ khỏi `index.html`** ngày 04/12/2026 theo quyết định của
+> người dùng: báo cáo nay lấy dữ liệu từ bản **CSV "Xuất bản lên web"** của Google Sheet
+> và **không còn màn đăng nhập**. Gói `data/Dulieu.enc` cũng đã `git rm`.
+>
+> Đổi lại: **dữ liệu hồ sơ kèm cột `Tên chủ xe` nay công khai** với bất kỳ ai có liên kết.
+> Chi tiết đánh đổi và những điều không được làm (đừng thêm lại màn đăng nhập giả) ghi ở
+> mục **"Nguồn dữ liệu khi chạy thật"** trong `CLAUDE.md`.
+>
+> Giữ tài liệu này vì nó là đặc tả đầy đủ của cơ chế mã hoá: nếu sau này cần đóng dữ liệu
+> lại thì đọc đây, còn **mã nguồn lấy từ commit trước 04/12/2026** (`encPack`/`encOpen`/
+> `ptiUnlock`, hộp "Đóng gói dữ liệu" ở tab Tiện ích) — đừng dựng lại bằng trí nhớ.
+
+> Áp dụng từ **01/12/2026** đến **04/12/2026**. Thay cho cơ chế đăng nhập cũ (so chuỗi trong mã nguồn).
 
 ## 1. Vì sao phải đổi
 
