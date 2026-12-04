@@ -95,18 +95,19 @@ Cột quan trọng:
 
 | Tab | ID | Mô tả |
 |-----|----|-------|
-| **Tổng quan** | `tab-dashboard` | Tab mặc định. Pane chứa **2 khối con**: `#pane-overview` (KPI · bảng + chart TLBT theo nghiệp vụ · **Doanh thu & TLBT theo kênh khai thác** (Đợt 3) · **Dòng chảy hồ sơ theo tháng** · Infographic theo địa bàn) và `#dash-dyn` (**Phân tích đa chiều** 8 tiêu chí — chính là "Dashboard động" cũ). Giữ id `tab-dashboard` để toàn bộ CSS/JS của phần đa chiều không phải sửa. `renderOverview(s)` ghi vào `#pane-overview`, `renderDashboard(s)` ghi vào `#dash-dyn` |
-| **Theo GĐV** | `tab-gdv` | **Bảng "TỔNG HỢP HỒ SƠ TỒN THEO GIÁM ĐỊNH VIÊN (NV XO)" giữ nguyên 100%** (4 hàng header, 18 cột) + **Thẻ điểm chu kỳ GĐV** (đã gộp thêm 3 cột giảm trừ) + bảng HS phát sinh theo tháng + 1 biểu đồ chu kỳ |
+| **Tổng quan** | `tab-dashboard` | Tab mặc định. Pane chứa **2 khối con**: `#pane-overview` (KPI · bảng + chart TLBT theo nghiệp vụ · **Doanh thu & TLBT theo kênh khai thác** (Đợt 3) · Infographic theo địa bàn) và `#dash-dyn` (**Phân tích đa chiều** 8 tiêu chí — chính là "Dashboard động" cũ). Giữ id `tab-dashboard` để toàn bộ CSS/JS của phần đa chiều không phải sửa. `renderOverview(s)` ghi vào `#pane-overview`, `renderDashboard(s)` ghi vào `#dash-dyn` |
+| **Theo GĐV** | `tab-gdv` | **Bảng "TỔNG HỢP HỒ SƠ TỒN THEO GIÁM ĐỊNH VIÊN (NV XO)" giữ nguyên 100%** (4 hàng header, 18 cột, bấm số để drill-down) + bảng HS phát sinh theo tháng. **Không còn biểu đồ nào** — "Thẻ điểm chu kỳ GĐV" + `chart-gdv-cycle` đã bỏ 12/2026 |
 | **Tiến độ & Hồ sơ tồn** | `tab-tiendo` | 1. Thời gian TB từng chặng (12 chặng) · 2. Hồ sơ tồn đang nghẽn ở bước nào · 3. **Danh sách hồ sơ tồn CALLCENTER** (sheet `Ton Callcenter` — 12/2026 thay cho bảng tồn toàn bộ cũ) · 4. **Gara/Showroom** (gộp BC1 doanh thu + BC4 chất lượng phối hợp) · 5. Chất lượng dữ liệu khai báo |
-| **Kiểm soát rủi ro** | `tab-ruiro` | 1. Giảm trừ theo lý do · 2. Tổng hợp dấu hiệu cần rà soát · 3. DS hồ sơ cần rà soát (top 100) · 4. DS hồ sơ có giảm trừ (top 60) · 5. Tần suất tổn thất theo xe · 6. Khách hàng ≥5 hồ sơ · 7. Công nợ · 8. Hồ sơ tạm ứng. ⚠️ Mục 2–3 chỉ nêu **dấu hiệu cần rà soát**, không kết luận trục lợi — `.note-box` đầu tab **không được bỏ** |
+| **Kiểm soát rủi ro** | `tab-ruiro` | **9 mục** (04/12/2026 chèn mục 2, các mục sau dồn số +1): 1. Giảm trừ theo lý do · **2. Giảm trừ theo GĐV** · 3. Tổng hợp dấu hiệu cần rà soát · 4. DS hồ sơ cần rà soát (top 100) · 5. DS hồ sơ có giảm trừ (top 60) · 6. Tần suất tổn thất theo xe · 7. Khách hàng ≥5 hồ sơ · 8. Công nợ · 9. Hồ sơ tạm ứng. ⚠️ Mục 3–4 chỉ nêu **dấu hiệu cần rà soát**, không kết luận trục lợi — `.note-box` đầu tab **không được bỏ** (câu "phần 3–4" trong `.note-box` nay khớp đúng số mục). ⚠️ Đổi số mục phải sửa cả các câu dẫn chiếu trong `riskIdeas` của `cldvActionSection` ("mục 6–7", "mục 8") và comment đầu khối Đợt 2 |
 | **Đề xuất cải tiến CLDV** | `tab-cldv` | 4 **nhóm giải pháp** (11/2026 đổi nhãn "Trục" → "Nhóm giải pháp" cho dễ hiểu): Chất lượng dịch vụ · Hiệu quả & Năng suất · Quan hệ khách hàng · **Liên thông số liệu** (`cldvActionSection(s)`) đặt ngay trước khối Kết luận; hàm `renderCLDV(s)` |
 | Tra cứu tiến trình | `tab-search` | **Không có nút tab** (11/2026) — vào từ menu thả xuống (`openSearchTab()`). Nội dung giữ nguyên: tra theo Biển kiểm soát / Số HSBT + lọc gara, GĐV, trạng thái; nút 📥 Tải Excel |
 | Tiện ích | `tab-tienich` | **Không có nút tab** — vào từ menu thả xuống (`openTienichTab()`). Bảng liên kết công cụ hỗ trợ giám định, dựng từ mảng `UTIL_LINKS` + hộp **nạp bảng tra số HSBT → Id** (`claimBoxHTML()`, xem mục "Liên kết số HSBT") |
 
 > **Tối ưu hoá 11/2026 — từ 8 nút tab còn 5.** Nguyên tắc: mỗi đối tượng chỉ còn **một** bảng, biểu đồ nào lặp lại đúng nội dung bảng ngay cạnh thì bỏ.
 > - **Tab bị xoá**: `tab-overview` (nội dung chuyển vào `#pane-overview` trong tab Tổng quan) và `tab-baocao` (BC1→BC4 gộp thành `garageSection()`, BC2+BC3 gộp vào `tonListSection()`). Hàm `renderBaoCao()` **đã xoá hẳn**.
-> - **Bảng đã gộp**: gara (BC1 + BC4 → `garageSection`) · hồ sơ tồn (BC2 + BC3 + Top 50 đứng yên → `tonListSection`) · GĐV (bảng "giảm trừ theo GĐV" ở tab Kiểm soát rủi ro → 3 cột trong `gdvScorecard`).
+> - **Bảng đã gộp**: gara (BC1 + BC4 → `garageSection`) · hồ sơ tồn (BC2 + BC3 + Top 50 đứng yên → `tonListSection`) · GĐV (bảng "giảm trừ theo GĐV" ở tab Kiểm soát rủi ro → 3 cột trong `gdvScorecard` — **cả thẻ điểm này đã bỏ 12/2026**, xem mục dưới).
 > - **Biểu đồ: 24 → 13.** Đã bỏ: `chart-bar-main`, `chart-donut-age` (Tổng quan — lặp tab Theo GĐV và tab CLDV); `chart-donut-gdv`, `chart-gdv-tyle`, `chart-gdv-nv`, `chart-gdv-aging`, `chart-gdv-leg` (Theo GĐV — lặp đúng các cột của 2 bảng ngay trên); `chart-stage-stuck` (Tiến độ — lặp bảng 2); `chart-gt-reason`, `chart-gt-gdv` (Rủi ro — lặp bảng 1 và bảng đã gộp vào thẻ điểm GĐV). Đã gộp `chart-flow-ps` + `chart-flow-ton` thành **1 chart** (2 cột + 1 đường tồn lũy kế, cùng trục vì cùng bậc độ lớn). **Tab CLDV giữ nguyên 6 chart.** 11/2026 Đợt 3 thêm `chart-kenh-bt` → 14 chart. **24/11/2026 bỏ tiếp `chart-dash-bucket` + `chart-dash-ratio`** (2 chart đầu khối Phân tích đa chiều — lặp đúng nội dung bảng chi tiết ngay cạnh, người dùng yêu cầu cho gọn) → **12 chart**. Khối Phân tích đa chiều nay chỉ còn **1 `.chart-row`**: donut `chart-dash-money` + bảng chi tiết.
+> - **04/12/2026 bỏ tiếp 3 chart → còn 9** (người dùng yêu cầu): `chart-kenh-bt` (Đợt 3), `chart-flow-ps` (cùng cả bảng Dòng chảy hồ sơ theo tháng) và `chart-gdv-cycle` (cùng cả bảng Thẻ điểm chu kỳ GĐV). Phân bố: Tổng quan 2 (`chart-nv-bt`, `chart-dash-money`) · Theo GĐV **0** · Tiến độ 1 · Rủi ro 0 · CLDV 6. Số bảng: **29 → 27**, rồi **28** sau khi dựng lại bảng "Giảm trừ theo GĐV" ở tab Kiểm soát rủi ro.
 > - **Thứ tự nút tab (5)**: Tổng quan → Theo GĐV → Tiến độ & Hồ sơ tồn → Kiểm soát rủi ro → Đề xuất cải tiến CLDV. Màu `.tabs .tab:nth-child(1..5)` = xanh dương · xanh lá · xám thép · đỏ đậm · hồng đỏ.
 > - ⚠️ Khi đổi thứ tự tab vẫn phải sửa đồng bộ **4 chỗ**: (1) thứ tự `<button class="tab">`, (2) thứ tự `<div id="tab-...">` kèm `style="display:none"`, (3) CSS `.tabs .tab:nth-child(n)` (đánh số theo **vị trí**), (4) mảng trong `switchTab()` — mảng này nay là `['dashboard','gdv','tiendo','ruiro','cldv','search','tienich']` và có guard `if(p)` vì 2 pane cuối không có nút.
 
@@ -190,7 +191,7 @@ Quy ước tồn dùng chung `parseTon` / `isResolved` — **không định ngh�
 | `STAGE_FLOW` | 11 mốc theo đúng trình tự quy trình, dùng cho `lastStage(r)` (bước dừng cuối). **Không có 3 mốc CNG** — dữ liệu thật chỉ 1–2 HS (0,1%) nên không đo được |
 | `STAGE_NEXT` | Bản đồ *bước dừng → việc phải làm tiếp* + class chip khâu phụ trách. Dùng **Make / Check / Validate** (xem mục vai trò bên dưới) |
 | `CYCLE_LEGS` | 12 chặng được đo; mỗi chặng có `own` (khâu phụ trách), `cls` (màu chip), `short` (nhãn biểu đồ), `sla` (mốc đọc nhanh **do báo cáo đặt**, không phải thời hạn quy định) |
-| `STAT_TIP` · `statLegend()` | Chú thích TB / Trung vị / p90 / Tối đa — gắn `title=` trên `<th>` **và** in thành dòng dưới bảng (tooltip không thấy được trên điện thoại và khi in). Dùng ở cả 3 bảng có cột thời gian: bảng chặng, thẻ điểm GĐV, bảng gara |
+| `STAT_TIP` · `statLegend()` | Chú thích TB / Trung vị / p90 / Tối đa — gắn `title=` trên `<th>` **và** in thành dòng dưới bảng (tooltip không thấy được trên điện thoại và khi in). Dùng ở **2** bảng có cột thời gian: bảng chặng và bảng gara (thẻ điểm GĐV đã bỏ 04/12/2026) |
 | `dayGap(a,b)` · `quantile(sorted,q)` · `statsOf(arr)` | Số ngày giữa 2 mốc · phân vị nội suy · `{n,avg,med,p90,max}` |
 | `dataAsOf(data)` | Mốc "dữ liệu đến ngày" = mốc thời gian lớn nhất trong toàn bộ dữ liệu. **Dùng thay `Date.now()`** khi tính số ngày đứng yên — mở lại file cũ mà lấy hôm nay thì số ngày đứng yên bị phóng đại |
 
@@ -230,9 +231,30 @@ Cột *Khâu phụ trách* (bảng 1) và *Khâu phải xử lý tiếp* (bảng
 - ⚠️ Ngưỡng xe nhiều vụ để ở **≥4** chứ không phải ≥3: với 2.200 HS/10 tháng thì ≥3 vụ trúng 334 HS (phần lớn là xe của khách tổ chức/đội xe — VNPOST, các mã `XO_*`), quá rộng để gọi là dấu hiệu; ≥4 vụ còn 97 HS / 23 xe.
 - ⚠️ Tab này **không kết luận trục lợi**. `.note-box` đầu tab nêu rõ đây chỉ là dấu hiệu cần đối chiếu quy tắc, công văn và hồ sơ gốc — giữ nguyên khi chỉnh sửa.
 
-### Thẻ điểm chu kỳ theo GĐV — `gdvScorecard(s)`
+### ~~Thẻ điểm chu kỳ theo GĐV — `gdvScorecard(s)`~~ — ĐÃ BỎ 04/12/2026
 
-Khối phụ **nằm trong tab Theo GĐV** (chèn giữa bảng tồn và hàng chart đầu), không phải tab riêng. Thêm 2 chart `chart-gdv-cycle` + `chart-gdv-leg` vẽ trong `setTimeout` của `renderGdv`. Dùng **trung vị** thay trung bình để 1–2 hồ sơ cá biệt không làm lệch cả GĐV; cột "HS đo" nhỏ nghĩa là GĐV ít hồ sơ đã duyệt BT → **không xếp hạng** khi cột này quá ít.
+Người dùng yêu cầu bỏ **cả bảng "THẺ ĐIỂM CHU KỲ GIẢI QUYẾT THEO GIÁM ĐỊNH VIÊN" lẫn biểu đồ `chart-gdv-cycle`**. Hàm `gdvScorecard()` **đã xoá hẳn**, lời gọi trong `renderGdv` và cả `setTimeout` vẽ chart cuối của tab đó cũng đã gỡ → tab Theo GĐV nay **không còn biểu đồ nào**.
+
+**3 cột *Giảm trừ bồi thường theo GĐV*** (gộp vào thẻ điểm 11/2026, trước đó là bảng riêng ở tab Kiểm soát rủi ro) **đã được dựng lại ngay trong cùng ngày** theo yêu cầu người dùng — nay là **mục 2 tab Kiểm soát rủi ro**, xem mục "Bảng 2 tab Kiểm soát rủi ro" bên dưới.
+
+⚠️ `s.cycle.byGdv` (chu kỳ · chặng · đứng yên theo từng GĐV) thì **không còn chỗ hiển thị nào** — vẫn được `computeCycleStats()` tính và vẫn dùng ở tab CLDV. Muốn khôi phục thẻ điểm thì lấy mã từ commit trước 04/12/2026, **đừng dựng lại bằng trí nhớ**.
+
+### Bảng 2 tab Kiểm soát rủi ro — GIẢM TRỪ BỒI THƯỜNG THEO GIÁM ĐỊNH VIÊN (04/12/2026)
+
+Dựng trong `renderRisk(s)` (không phải hàm `*Section()` riêng), đặt **ngay sau bảng 1 "Giảm trừ theo lý do"** vì cùng một chủ đề; các mục sau đã dồn số +1 (2→3 … 8→9).
+
+| Thành phần | Vai trò |
+|---|---|
+| `gg` = `k.gdvGt` | **Đọc thẳng số đã tính sẵn**, không tính lại. `computeRiskStats()` dựng `gdvGt` từ `GDV_NAMES` + `gtRows`, đã xếp theo `tien` giảm dần |
+| `ggT` | Tổng 3 trường `n` · `tien` · `tongHs` của chính bảng (hàng `tfoot` **Toàn phòng**) |
+| `ggKhac` · `ggKhacN` | `k.gtSum − ggT.tien` và `k.gtCount − ggT.n`: phần giảm trừ thuộc mã GĐV **ngoài** `GDV_NAMES` (hoặc ô GĐV trống). Chỉ in thêm một câu ở chân bảng **khi > 0** |
+
+- 7 cột: Stt · Mã GĐV (mã + tên) · Tổng HS thụ lý · **Số HS có giảm trừ** · **Tỷ lệ phát hiện** · **Tiền giảm trừ** · Tỷ trọng tiền. `min-width:720px` — bảng nhỏ, không cần khung cuộn.
+- **Không có biểu đồ** (đúng nguyên tắc tối ưu 11/2026: 7 dòng, chart chỉ lặp lại đúng các cột).
+- ⚠️ **Mẫu số của "Tỷ lệ phát hiện" là `tongHs` = toàn bộ hồ sơ GĐV thụ lý trong kỳ dữ liệu** (kể cả đã thanh toán, đã hủy) — **không phải** `tongCanGQ` của bảng tồn. Đừng đem so hai tỷ lệ với nhau.
+- ⚠️ **Mẫu số của "Tỷ trọng tiền" là `ggT.tien`, không phải `k.gtSum`** — nếu dùng `k.gtSum` thì cột không cộng lại thành 100% khi có hồ sơ của mã GĐV ngoài danh sách. Chênh lệch (nếu có) in ở chân bảng kèm số của bảng 1.
+- Tỷ lệ phát hiện ≥ 20% tô `hl-green`: **điểm cộng** (giữ được tiền cho PTI), không phải điểm trừ — câu này giữ nguyên ở chân bảng.
+- Đo thật (dữ liệu 03/12/2026 — 2.445 HS): 7 dòng, `tfoot` **2.445 HS thụ lý · 336 HS giảm trừ · 13,7% · 1,228 tỷ · 100%** — khớp tuyệt đối `k.gtCount = 336` và `k.gtSum = 1.227.681.469` nên `ggKhac = 0`, câu chênh lệch không hiện. HUONGNV 146/530 = **27,5%** / 490,1 tr (39,9% tiền) · SONTT 39/372 = 10,5% / 333,1 tr · CHINH05 13/93 = 14,0% / 49 tr. `overflowX = 0` ở 1600/1280/1100/780/390px, 0 lỗi JS.
 
 ### CSS kèm theo
 
@@ -251,7 +273,7 @@ Tất cả gắn vào **tab sẵn có**, không thêm nút tab:
 
 | # | Báo cáo | Hàm dựng HTML | Gắn vào |
 |---|---------|---------------|---------|
-| 3 | Dòng chảy hồ sơ theo tháng (PS · GQ · tồn lũy kế) | `flowSection(s)` ← `computeFlowStats()` | cuối tab **Tổng quan**, ngay trước `renderInfographic()` |
+| ~~3~~ | ~~Dòng chảy hồ sơ theo tháng~~ | **ĐÃ BỎ 04/12/2026** — `flowSection()` + `computeFlowStats()` xoá hẳn cùng chart `chart-flow-ps` (người dùng yêu cầu). Lấy lại từ commit trước 04/12/2026 | — |
 | 11 | Gara: doanh thu + chất lượng phối hợp | `garageSection(s)` ← `computeGarageStats()` | **mục 4** tab Tiến độ & Hồ sơ tồn (11/2026 gộp với BC1) |
 | 10 | Tần suất tổn thất theo xe / khách hàng | `repeatSection(s)` ← `computeRepeatStats()` | **mục 6–7** tab Kiểm soát rủi ro |
 | 13 | Công nợ & dòng tiền bồi thường | `debtSection(s)` ← `computeDebtStats()` | **mục 8–9** tab Kiểm soát rủi ro |
@@ -261,7 +283,7 @@ Các hàm `*Section(s)` **trả về chuỗi HTML** để hàm render của tab 
 
 ### Bốn quyết định dễ bị "sửa nhầm" — đừng đảo lại
 
-1. **Tháng đầu dải bị loại khỏi tỷ lệ cả kỳ** (`computeFlowStats`): file xuất của hệ thống cắt theo mốc ngày (bản 10/2026: *Từ ngày 01/01/2026*), nên T11–12/2025 có hồ sơ tồn chuyển sang nhưng **0 hồ sơ duyệt BT** — những hồ sơ duyệt xong trước mốc đã bị cắt. Các tháng trước tháng đầu tiên có `gq>0` được gắn `partial:true`, tô xám, loại khỏi `sumPs/sumGq` và khỏi chart cột PS/GQ. Tính cả vào thì tỷ lệ giải quyết ra **93,2%** (sai, nghe như không theo kịp); loại đúng thì ra **102,8%** trên 10 tháng đủ dữ liệu.
+1. ~~**Tháng đầu dải bị loại khỏi tỷ lệ cả kỳ**~~ — **không còn hiệu lực từ 04/12/2026**: `computeFlowStats` đã xoá cùng khối Dòng chảy hồ sơ theo tháng. Giữ lại ghi chép vì **cùng cái bẫy sẽ gặp lại** nếu sau này dựng bất kỳ thống kê theo tháng nào: file xuất của hệ thống cắt theo mốc ngày (bản 10/2026: *Từ ngày 01/01/2026*), nên các tháng đầu dải có hồ sơ tồn chuyển sang nhưng **0 hồ sơ duyệt BT** — tính cả vào thì tỷ lệ giải quyết ra **93,2%** (sai), loại đúng thì **102,8%** trên 10 tháng đủ dữ liệu.
 2. **"Gara ảo" TNDS** (`computeGarageStats` + `isRealGara`/`NON_GARA`): 69 hồ sơ ghi `TNDS` vào ô tên gara (hồ sơ TNDS không qua gara). Người dùng đã chốt (11/2026) **giữ dòng này trong bảng** để tổng tiền khớp báo cáo doanh thu cũ → sau khi gộp BC1+BC4, dòng đó vẫn hiện nhưng mang cờ `fake:true`: tô xám nghiêng, **không chấm điểm phối hợp**, 3 cột thời gian để "–", và không tính vào `big`/`slowN`. Đừng xoá dòng, cũng đừng chấm điểm nó.
 3. **Công nợ loại hồ sơ hủy và hồ sơ 0 đồng** (`computeDebtStats`): điều kiện thô "đã duyệt BT mà chưa trả tiền" trúng 112 HS, nhưng 83 HS đã hủy + 19 HS tiền ước = 0 → công nợ thật chỉ **10 HS / 40 tr**. Số bị loại hiện ở chân bảng.
 4. **Điểm tin cậy dữ liệu chỉ tính lỗi mức bản ghi** (`computeDataQuality`): mục gắn `noScore:true` vẫn hiện trong bảng nhưng không trừ điểm — gồm "nguyên nhân dồn vào 1 giá trị" (91,8% × trọng số 0,6 sẽ kéo điểm xuống 34/100, vô nghĩa vì đó là thói quen khai báo chứ không phải bản ghi lỗi) và "giám định chi tiết trước khi mở HSBT" (43,3%, hợp lệ về nghiệp vụ). Có `noScore` thì điểm ra **93,8/100**.
@@ -271,12 +293,12 @@ Các hàm `*Section(s)` **trả về chuỗi HTML** để hàm render của tab 
 - `GQ_MIN_HS = 5` — gara dưới 5 hồ sơ không được gắn nhãn đánh giá (trung vị vô nghĩa). Nhãn: `w2.med ≥ 20` → "Chậm quyết toán", `≥ 12` → "Quyết toán hơi chậm"; `w1.med ≥ 10` → "Chậm gửi báo giá", `≥ 5` → "Báo giá hơi chậm"; không dính gì → "Phối hợp tốt".
 - Tần suất xe: bảng liệt kê xe **≥2 vụ**; cột *Khoảng cách 2 vụ gần nhất* tô đỏ khi ≤15 ngày, vàng 16–30 ngày (dấu hiệu tách vụ / trùng hồ sơ). Khách hàng: ngưỡng **≥5 hồ sơ**.
 - Công nợ chia 3 dải tuổi nợ: <7 · 7–29 · ≥30 ngày, tính từ Ngày duyệt bồi thường đến `dataAsOf()`.
-- **Bảng 8 "Hồ sơ tạm ứng"** (tên cũ "Tạm ứng chưa thu hồi"; sửa 24/11/2026 theo yêu cầu người dùng): 2 cột cuối đổi nghĩa — **Còn phải trả** = `Tiền ước/duyệt BT` − `Tiền TƯ cho KH` (cột AZ − BB), **Đã bồi thường** = `Tiền BT đã trả cho KH` (cột BA, qua `traKhOf`). Hai cột cũ "Đã thu hồi" (`a.thu`) / "Còn phải thu" (`a.con`) **không bị xoá khỏi engine** — `a.con` vẫn là nguồn của `D.advCon` in ở dòng tiêu đề "… còn treo X tr". Mục đích 2 cột mới: hai số **bằng nhau** nghĩa là tạm ứng đã được khấu trừ ngay khi trả nốt, không phải khoản còn treo thật. Dữ liệu 10/2026: cả 3 hồ sơ (đều của HUONGNV, mỗi HS tạm ứng 45 tr) đều bằng nhau — 105/105, 105/105, 30/30 tr. Cờ `a.settled` = `traKH > 0 && conTra − traKH <= 0` (đã trả nốt phần còn lại → tạm ứng coi như đã khấu trừ): hồ sơ `settled` **bỏ tô đỏ** cột Còn phải trả, và dòng tiêu đề nay in **3 số** thay cho câu "còn treo X" cũ — tổng tạm ứng chưa ghi nhận thu hồi (`advCon`) · **thực tế còn treo** (`advTreoN`/`advTreoTien`, cộng `a.con` của hồ sơ chưa settled) · số hồ sơ đã khấu trừ (`advSetN`/`advSetTien`). Dữ liệu 10/2026 ra "3 hồ sơ … (135,0 tr) · thực tế còn treo 0 hồ sơ · 3 hồ sơ đã khấu trừ khi trả nốt (135,0 tr)" — câu cũ "còn treo 135,0 tr" là **sai**, đừng khôi phục. ⚠️ Chỉ trừ `Tiền TƯ cho KH`, **không** cộng `Tiền TƯ cho GR` (đúng cột BB người dùng chỉ định; dữ liệu 10/2026 không có HS nào tạm ứng cho gara).
-- **Bộ lọc bảng 8** (24/11/2026, người dùng chốt): hồ sơ vừa có `Tiền BT đã trả cho KH` > 0 (cột BA) **vừa có** `Số ngày tồn` = 0 (cột BK, dùng `isResolved`) thì **không đưa vào bảng** — đã tất toán, tạm ứng nằm trong lần trả cuối. Biến `advDone` đếm số hồ sơ bị loại, in ở dòng tiêu đề và chân bảng. Dữ liệu 10/2026: **cả 3 hồ sơ đều rơi vào diện này** → bảng rỗng; khối **vẫn hiện** (đã bỏ guard `D.adv.length?…:''`) với dòng "Không còn hồ sơ tạm ứng nào phải theo dõi · đã loại 3 hồ sơ tất toán xong" — cố ý, để mục 8 không biến mất khỏi tab mà không rõ lý do. Đã kiểm 2 ca biên bằng hồ sơ giả: BA = 0 & BK > 0 → **giữ**, tô đỏ; BA > 0 & BK > 0 → **giữ**, không tô đỏ. ⚠️ Hồ sơ `Đã hủy` mà BA > 0 và BK = 0 **cũng bị loại** (14H02794 của dữ liệu 10/2026) vì điều kiện đọc theo cột BA, không đọc `Trạng thái hồ sơ`.
+- **Bảng 9 "Hồ sơ tạm ứng"** (số mục 8 → 9 từ 04/12/2026) (tên cũ "Tạm ứng chưa thu hồi"; sửa 24/11/2026 theo yêu cầu người dùng): 2 cột cuối đổi nghĩa — **Còn phải trả** = `Tiền ước/duyệt BT` − `Tiền TƯ cho KH` (cột AZ − BB), **Đã bồi thường** = `Tiền BT đã trả cho KH` (cột BA, qua `traKhOf`). Hai cột cũ "Đã thu hồi" (`a.thu`) / "Còn phải thu" (`a.con`) **không bị xoá khỏi engine** — `a.con` vẫn là nguồn của `D.advCon` in ở dòng tiêu đề "… còn treo X tr". Mục đích 2 cột mới: hai số **bằng nhau** nghĩa là tạm ứng đã được khấu trừ ngay khi trả nốt, không phải khoản còn treo thật. Dữ liệu 10/2026: cả 3 hồ sơ (đều của HUONGNV, mỗi HS tạm ứng 45 tr) đều bằng nhau — 105/105, 105/105, 30/30 tr. Cờ `a.settled` = `traKH > 0 && conTra − traKH <= 0` (đã trả nốt phần còn lại → tạm ứng coi như đã khấu trừ): hồ sơ `settled` **bỏ tô đỏ** cột Còn phải trả, và dòng tiêu đề nay in **3 số** thay cho câu "còn treo X" cũ — tổng tạm ứng chưa ghi nhận thu hồi (`advCon`) · **thực tế còn treo** (`advTreoN`/`advTreoTien`, cộng `a.con` của hồ sơ chưa settled) · số hồ sơ đã khấu trừ (`advSetN`/`advSetTien`). Dữ liệu 10/2026 ra "3 hồ sơ … (135,0 tr) · thực tế còn treo 0 hồ sơ · 3 hồ sơ đã khấu trừ khi trả nốt (135,0 tr)" — câu cũ "còn treo 135,0 tr" là **sai**, đừng khôi phục. ⚠️ Chỉ trừ `Tiền TƯ cho KH`, **không** cộng `Tiền TƯ cho GR` (đúng cột BB người dùng chỉ định; dữ liệu 10/2026 không có HS nào tạm ứng cho gara).
+- **Bộ lọc bảng 9** (24/11/2026, người dùng chốt): hồ sơ vừa có `Tiền BT đã trả cho KH` > 0 (cột BA) **vừa có** `Số ngày tồn` = 0 (cột BK, dùng `isResolved`) thì **không đưa vào bảng** — đã tất toán, tạm ứng nằm trong lần trả cuối. Biến `advDone` đếm số hồ sơ bị loại, in ở dòng tiêu đề và chân bảng. Dữ liệu 10/2026: **cả 3 hồ sơ đều rơi vào diện này** → bảng rỗng; khối **vẫn hiện** (đã bỏ guard `D.adv.length?…:''`) với dòng "Không còn hồ sơ tạm ứng nào phải theo dõi · đã loại 3 hồ sơ tất toán xong" — cố ý, để mục đó không biến mất khỏi tab mà không rõ lý do. Đã kiểm 2 ca biên bằng hồ sơ giả: BA = 0 & BK > 0 → **giữ**, tô đỏ; BA > 0 & BK > 0 → **giữ**, không tô đỏ. ⚠️ Hồ sơ `Đã hủy` mà BA > 0 và BK = 0 **cũng bị loại** (14H02794 của dữ liệu 10/2026) vì điều kiện đọc theo cột BA, không đọc `Trạng thái hồ sơ`.
 
 ### Đo thật (dữ liệu 10/2026 — 2.200 HS)
 
-Dòng chảy: 10 tháng đủ dữ liệu, PS 1.978 / duyệt BT 2.034 = **102,8%**, tồn lũy kế cuối kỳ 166 (đỉnh 290 ở T2/2026). Gara: **74/138 gara có ≥5 HS**, trong đó **27 gara** có dấu hiệu chậm, giữ **5,23 tỷ** tiền ước/duyệt; chậm báo giá nặng nhất là Garage Hoàng Anh Đông Triều (trung vị 47 ngày, 132 HS) và Garage Minh Tân Auto (50 ngày); chậm quyết toán: Garage auto Tiến Đạt 18 ngày, Vinfast Hạ Long 17, Ford Quảng Ninh 16,5. Tần suất: 416 xe ≥2 vụ (962 HS / 8,14 tỷ), 102 xe ≥3, 23 xe ≥4; 39 khách hàng ≥5 HS. Công nợ: 10 HS / 40 tr; tạm ứng 3 HS / 135 tr (từ 24/11/2026 cả 3 bị bộ lọc BA>0 & BK=0 loại khỏi bảng 8, còn **0 HS**); cứu hộ 19 HS / 60 tr. Chất lượng dữ liệu: **93,8/100**.
+Gara: **74/138 gara có ≥5 HS**, trong đó **27 gara** có dấu hiệu chậm, giữ **5,23 tỷ** tiền ước/duyệt; chậm báo giá nặng nhất là Garage Hoàng Anh Đông Triều (trung vị 47 ngày, 132 HS) và Garage Minh Tân Auto (50 ngày); chậm quyết toán: Garage auto Tiến Đạt 18 ngày, Vinfast Hạ Long 17, Ford Quảng Ninh 16,5. Tần suất: 416 xe ≥2 vụ (962 HS / 8,14 tỷ), 102 xe ≥3, 23 xe ≥4; 39 khách hàng ≥5 HS. Công nợ: 10 HS / 40 tr; tạm ứng 3 HS / 135 tr (từ 24/11/2026 cả 3 bị bộ lọc BA>0 & BK=0 loại khỏi bảng tạm ứng, còn **0 HS**); cứu hộ 19 HS / 60 tr. Chất lượng dữ liệu: **93,8/100**.
 
 > **Thanh tab**: giai đoạn 8 nút phải nâng mốc xuống hàng lên 1400px; **từ khi gom còn 5 nút (11/2026) đã trả về 1150px**. Đo thật với 5 nút: 1878px và 1378px không cần co (khoảng hở tiêu đề↔tab 557px / 57px) · 1228px `tt-c1+c2` · ≤1150px topbar wrap. Mọi bề ngang `overflowX = 0`, không phải dùng `tt-scroll`.
 
@@ -291,7 +313,7 @@ Dòng chảy: 10 tháng đủ dữ liệu, PS 1.978 / duyệt BT 2.034 = **102,8
 | `loadCallcenterSheet()` | `PACK_CC` có thì dùng luôn; không thì đọc **CSV xuất bản** `pub?gid=145178034`. Lỗi → `CC_DATA=[]`, `CC_SRC='err'` |
 | `_ccAoaToRecs(aoa)` | Dò hàng header (ô `STT` / `Biển số xe`) rồi đổi sang mảng object khoá viết HOA — **dùng chung cho cả 2 đường đọc** |
 | `CC_COL` | Danh sách **tên cột** được chấp nhận, đọc theo header **không theo chỉ số cột** |
-| `_applyCCRecs` · `_refreshCCSection()` | Nạp vào `CC_DATA` rồi vẽ lại **riêng khối này** (`el.replaceWith`), không gọi `renderAll()` để khỏi vẽ lại 12 biểu đồ |
+| `_applyCCRecs` · `_refreshCCSection()` | Nạp vào `CC_DATA` rồi vẽ lại **riêng khối này** (`el.replaceWith`), không gọi `renderAll()` để khỏi vẽ lại 9 biểu đồ |
 | `ccWait(d)` · `_ccAsOf()` | Số ngày chờ = từ **Ngày tiếp nhận** đến **hôm nay** |
 | `normPlateLabel(v)` | Sheet ghi biển số liền (`14K17055`) → chèn dấu (`14K-170.55`) cho dễ đọc |
 | `CC_WARN_DAYS=15` · `CC_NEAR_DAYS=11` | >15 ngày → nền đỏ + chip **"Trình HỦY ngay"** · 11–15 → nền cam **"Sắp tới hạn 15 ngày"** |
@@ -345,7 +367,8 @@ Khối **"DOANH THU & TỶ LỆ BỒI THƯỜNG THEO KÊNH KHAI THÁC (MÃ KÊNH
 | `kenhScale(vals)` · `kenhMoney(v,scale)` | Quy ô tiền về **đồng** — xem mục định dạng số bên dưới |
 | `kenhRevCheck()` · `KENH_TOL=0.10` | **Cửa kiểm soát**: so tổng `PHI_PS_LK` với doanh thu `XO` của sheet `ty-le-bt` |
 | `computeKenhStats()` | Ghép doanh thu với phía bồi thường gom theo `Mã kênh tổng` (dùng chung `parseTon`/`isResolved`/`parseMoney`) |
-| `kenhSection()` · `_refreshKenhSection()` | Dựng HTML + 1 chart `chart-kenh-bt`; vẽ lại khi **mỗi** sheet tải xong (`ptiTlbtCb` cũng gọi `_refreshKenhSection()`) |
+| `kenhSection()` · `_refreshKenhSection()` | Dựng HTML (**chỉ 1 khối, không còn chart** từ 04/12/2026); vẽ lại khi **mỗi** sheet tải xong (`ptiTlbtCb` cũng gọi `_refreshKenhSection()`) |
+| `KENH_ROWS_VIS=10` · `fitKenhRows()` | Khung `#kenh-table-scroll` chỉ cao đúng **10 mã kênh** rồi cuộn dọc — xem mục "Khung cuộn 10 dòng" bên dưới |
 
 ### ⚠️ Định dạng số của sheet DoanhthuKenh — đã đối chiếu 2.782/2.782 ô (22/11/2026)
 
@@ -374,7 +397,23 @@ Ngưỡng 10% (không phải 5%): `PHI_PS_LK` = 33,119 tỷ còn "D.thu năm ngh
 ### Ghi chú nội dung
 
 - Sheet kênh là **dòng chi tiết cán bộ × mã nghiệp vụ** (2.782 dòng, 13 mã `KENH_TONG`), không phải bảng đã tổng hợp → báo cáo **tự gom về mã kênh tổng**; cột tiền dùng `PHI_PS_LK` (phí phát sinh lũy kế, **chưa VAT**). Dòng thiếu mã kênh vẫn vào nhóm `(Không xác định)` để tổng khớp; chỉ bỏ dòng rỗng hoàn toàn của CSV.
-- Bảng 12 cột: Mã kênh tổng · Tên kênh · Doanh thu phí LK · Tỷ trọng DT · Số HSBT · Tiền ước/duyệt BT · Tỷ trọng BT · TLBT % · Đã GQ · Đang tồn · Tồn ≥90 (+ `tfoot` TỔNG). Chart: có doanh thu → cột doanh thu + đường TLBT (`_buildDualNvBtChart`); chưa có → cột tiền BT + số HS (`buildBar`).
+- Bảng 12 cột: Mã kênh tổng · Tên kênh · Doanh thu phí LK · Tỷ trọng DT · Số HSBT · Tiền ước/duyệt BT · Tỷ trọng BT · TLBT % · Đã GQ · Đang tồn · Tồn ≥90 (+ `tfoot` TỔNG).
+- ⚠️ **Chart `chart-kenh-bt` đã bỏ 04/12/2026** (người dùng yêu cầu) — cả 2 nhánh cũ (có doanh thu → cột doanh thu + đường TLBT `_buildDualNvBtChart`; chưa có → cột tiền BT + số HS `buildBar`) đều đã xoá, cùng biến `top` và nhánh `if(next…)next.remove()` trong `_refreshKenhSection()`. ⚠️ **Đừng khôi phục nhánh `remove()` đó**: `kenhSection()` nay trả về **đúng 1 khối**, phần tử đứng sau nó là khối **Infographic** — xoá đi là mất Infographic. `_buildDualNvBtChart` vẫn dùng cho `chart-nv-bt` (bảng TLBT theo nghiệp vụ), đừng xoá.
+
+#### Khung cuộn 10 dòng của bảng kênh (04/12/2026)
+
+| Thành phần | Vai trò |
+|---|---|
+| `#kenh-table-scroll` | Chính `.gdv-table-outer` của bảng, thêm `overflow-y:auto`; `max-height` **do JS gán inline** |
+| `KENH_ROWS_VIS=10` | Số mã kênh hiện trong khung trước khi phải cuộn (người dùng chốt 10; dữ liệu 12/2026 có 21 mã) |
+| `fitKenhRows()` | Cộng chiều cao **thật** của đúng 10 hàng đầu + `thead` + `tfoot` + 4px rồi gán `max-height`. Dưới 10 hàng → xoá `max-height` (không cuộn) |
+| `_kenhFontsBound` | Đo lại **sau `document.fonts.ready`** — lần render đầu webfont Be Vietnam Pro chưa tải, hàng đo hụt (cùng cái bẫy của `syncDashTableHeight`) |
+
+- Gọi ở 3 chỗ: `setTimeout(fitKenhRows,10)` trong `kenhSection()` (chạy cả khi `_refreshKenhSection()` vẽ lại sau khi sheet tải xong) · trong handler `resize` chung với `fitTopTabs()` (debounce 120ms) · trong `switchTab('dashboard')`.
+- ⚠️ **Phải đo lại khi `resize`**, không đặt một số px cứng: bề ngang hẹp làm ô "Tên kênh" xuống 2 dòng nên chiều cao đo ở màn rộng chỉ còn chứa **7 dòng**. Đo thật: 1600/1280px → `max-height 230px`, ≤1100px → `286px`, **cả 4 bề ngang đều hiện đúng 10 dòng**.
+- ⚠️ `fitKenhRows()` **thoát sớm khi đo ra 0** (tab đang `display:none`) và giữ `max-height` cũ — vì thế mới cần gọi lại trong `switchTab('dashboard')`.
+- `thead`/`tfoot` dính mép khung (`position:sticky` top/bottom). `table.gdv` dùng `border-collapse:collapse` nên ô sticky **mất viền** → vẽ lại bằng `box-shadow:inset` (2 rule CSS đặt ngay sau `.gdv-report-footer`). Dòng **TỔNG CỘNG** vì vậy luôn thấy được dù đang cuộn giữa bảng.
+- Dòng cuối `gdv-report-footer` tự thêm câu "Bảng hiển thị 10 mã kênh đầu, cuộn trong khung…" khi số mã > 10.
 - ⚠️ **TLBT ở bảng này = Tiền ước/duyệt BT ÷ Doanh thu phí lũy kế** → **số ước tính nội bộ**, cố ý khác TLBT chính thức của `ty-le-bt` (tính theo bồi thường thực trả năm nghiệp vụ): 60,3% so với 49,18%. Đã ghi rõ ở `gdv-report-footer`.
 - ⚠️ `KENH_NAME` **chỉ điền tên cho mã đã đối chiếu được** bằng cột `Mã kênh bán` của chính dữ liệu hồ sơ (NHK = RBSEA/RBVIB/RBVCB/OCVIETIN… → ngân hàng; SH = SH.TOYOTA/SH.FORD… → showroom). Mã chưa rõ (`DKPTI`, `HHI`, `KHCL`, `PTI.KTTT`, `CILC.H`, `KHNN`, `MWG`, mã số) **giữ nguyên mã, không đoán tên**; `title=` của ô mã liệt kê các mã kênh bán thuộc kênh đó.
 
@@ -581,7 +620,7 @@ lộ ra nếu nạp bằng file xlsx** (ô trong xlsx là **số thật**, khôn
 Số bản ghi CSV **2.445 = 2.445** của dashboard. Tổng BT ước/duyệt **21,3 tỷ** · Đã chi trả
 **19,3 tỷ** (trả KH 2,622 + trả GR 16,667) · giảm trừ 1,228 tỷ. Khối kênh: DT **33,882 tỷ**
 · BT **21,280 tỷ** · TLBT chung **62,8%** · 21 mã kênh. `ty-le-bt` qua CSV: XO **33,8 tỷ**
-· TLBT **49,17%** (khớp số đo khi còn đọc bằng gviz). Dashboard vẽ **29 bảng · 12 biểu đồ**;
+· TLBT **49,17%** (khớp số đo khi còn đọc bằng gviz). Dashboard vẽ **29 bảng · 12 biểu đồ** (từ 04/12/2026 còn **28 bảng · 9 biểu đồ**);
 `overflowX = 0` và **0 lỗi JS** ở 1600/1280/1100/780px trên **cả 7 pane**. `localStorage`
 chỉ còn khoá Firebase của bộ đếm — **không** lưu dòng hồ sơ nào.
 

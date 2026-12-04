@@ -633,6 +633,13 @@ table.gdv td.hl-green{color:#059669}
   border-top:1px solid var(--border);
 }
 
+/* Bảng doanh thu & TLBT theo kênh khai thác (Đợt 3): khung cuộn đủ KENH_ROWS_VIS dòng.
+   max-height do fitKenhRows() đo rồi gán inline. thead/tfoot dính mép; table.gdv dùng
+   border-collapse:collapse nên ô sticky mất viền → vẽ lại bằng box-shadow:inset. */
+#kenh-table-scroll thead th{position:sticky;top:0;z-index:3;box-shadow:inset 0 -1px 0 #b0bec5}
+#kenh-table-scroll tfoot td{position:sticky;bottom:0;z-index:3;background:#e8eaf6;
+  box-shadow:inset 0 2px 0 #1565C0,inset 0 -1px 0 #b0bec5}
+
 /* ── TAB TIẾN ĐỘ THEO CHẶNG + KIỂM SOÁT RỦI RO (Đợt 1, 11/2026) ─────────────
    Dùng lại .gdv-report-wrap / table.gdv / .chart-card của các tab cũ; chỉ thêm
    chip "khâu phụ trách", chip dấu hiệu cảnh báo, thanh tỷ trọng thời gian và khung ghi chú. */
@@ -2552,24 +2559,9 @@ function kenhSection(){
   const showRev=rv.ok;
   const clsTlbt=v=>v==null?'':(v>=60?'hl-red':v>=40?'hl-amber':'hl-green');
 
-  // Biểu đồ: có doanh thu tin cậy → cột doanh thu + đường TLBT; chưa có → cột tiền bồi thường
-  const top=list.filter(a=>showRev?a.phi>0:a.bt>0).slice(0,9);
-  setTimeout(function(){
-    if(typeof Chart==='undefined')return;
-    const old=Chart.getChart('chart-kenh-bt');if(old)old.destroy();
-    if(!document.getElementById('chart-kenh-bt'))return;
-    const labels=top.map(a=>a.code.length>14?a.code.slice(0,13)+'…':a.code);
-    if(showRev){
-      _buildDualNvBtChart('chart-kenh-bt',labels,
-        top.map(a=>Math.round(a.phi/1e6)),
-        top.map(a=>a.tlbt==null?0:Math.round(a.tlbt*100)/100),cy);
-    }else{
-      buildBar('chart-kenh-bt',labels,[
-        {label:'Tiền ước/duyệt BT (triệu đ)',data:top.map(a=>Math.round(a.bt/1e6)),backgroundColor:'#fb7185'},
-        {label:'Số hồ sơ',data:top.map(a=>a.n),backgroundColor:'#60a5fa'}
-      ]);
-    }
-  },10);
+  /* Biểu đồ đã bỏ (12/2026, yêu cầu người dùng): mọi con số của nó đểu đã có trong bảng
+     ngay trên. Thay vào đó bảng được thu ngắn lại cho đúng KENH_ROWS_VIS dòng + thanh trượt dọc. */
+  setTimeout(fitKenhRows,10);
 
   const rows=list.map(function(a,i){
     const dtTrong=T.phi>0?Math.round(a.phi/T.phi*1000)/10:0;
@@ -2639,7 +2631,7 @@ function kenhSection(){
       '<div class="period">'+period+'</div>'+
     '</div>'+
     (note?'<div style="padding:14px 16px 0">'+note+'</div>':'')+
-    '<div class="gdv-table-outer">'+
+    '<div id="kenh-table-scroll" class="gdv-table-outer" style="overflow-y:auto">'+
       '<table class="gdv" style="min-width:1040px">'+
         '<thead><tr>'+
           '<th style="width:40px">Stt</th>'+
@@ -2681,20 +2673,43 @@ function kenhSection(){
       'không trùng khít TLBT chính thức ở bảng theo nghiệp vụ (bảng đó tính theo bồi thường thực trả của năm nghiệp vụ). '+
       'Ô "Tên kênh" chỉ điền với mã đã đối chiếu được qua cột Mã kênh bán; mã còn lại giữ nguyên — '+
       'trỏ chuột vào mã để xem các mã kênh bán thuộc kênh đó.'+
+      (list.length>KENH_ROWS_VIS
+        ?' Bảng hiển thị '+KENH_ROWS_VIS+' mã kênh đầu, <b>cuộn trong khung</b> để xem '+
+         fmtN(list.length-KENH_ROWS_VIS)+' mã còn lại (dòng TỔNG CỘNG luôn dính đáy khung).'
+        :'')+
     '</div>'+
-  '</div>'+
-  '<div class="chart-card" style="margin-bottom:20px">'+
-    '<h3>'+(showRev?'Doanh thu phí &amp; tỷ lệ bồi thường theo kênh khai thác (Top 9)'
-                   :'Tiền ước/duyệt BT &amp; số hồ sơ theo kênh khai thác (Top 9)')+'</h3>'+
-    '<div class="chart-wrap"><canvas id="chart-kenh-bt"></canvas></div></div>';
+  '</div>';
+}
+
+/* Số dòng mã kênh hiện trong khung trước khi phải cuộn (12/2026, người dùng chọn 10). */
+const KENH_ROWS_VIS=10;
+let _kenhFontsBound=false;
+/* Đo chiều cao thật của đúng KENH_ROWS_VIS dòng đầu rồi chốt max-height, thay vì đặt một số px
+   cứng: cỡ chữ bảng đổi theo bề ngang và ô "Tên kênh" có thể xuống 2 dòng. */
+function fitKenhRows(){
+  const sc=document.getElementById('kenh-table-scroll');
+  if(!sc)return;
+  const tb=sc.querySelector('tbody'),th=sc.querySelector('thead'),tf=sc.querySelector('tfoot');
+  if(!tb)return;
+  if(!_kenhFontsBound&&document.fonts&&document.fonts.ready){
+    _kenhFontsBound=true;
+    document.fonts.ready.then(function(){setTimeout(fitKenhRows,0)});
+  }
+  const rs=tb.rows;
+  if(rs.length<=KENH_ROWS_VIS){sc.style.maxHeight='';return;}
+  let h=0;
+  for(let i=0;i<KENH_ROWS_VIS;i++)h+=rs[i].getBoundingClientRect().height;
+  if(th)h+=th.getBoundingClientRect().height;
+  if(tf)h+=tf.getBoundingClientRect().height;
+  if(h<=0)return;                       // tab đang display:none → đo ra 0, để nguyên
+  sc.style.maxHeight=Math.round(h+4)+'px';
 }
 
 function _refreshKenhSection(){
   const el=document.getElementById('kenh-bt-section');
   if(!el)return;
-  // kenhSection() trả về 2 khối (bảng + chart-card); khối chart cũ nằm ngay sau nên xoá trước
-  const next=el.nextElementSibling;
-  if(next&&next.querySelector&&next.querySelector('#chart-kenh-bt'))next.remove();
+  /* kenhSection() nay trả về ĐÚNG 1 khối (không còn chart-card đi kèm) → chỉ thay chính nó.
+     Đừng xoá nextElementSibling: phần tử đứng sau nay là khối Infographic. */
   el.outerHTML=kenhSection();
 }
 
@@ -2815,7 +2830,12 @@ function fitTopTabs(){
   if(el.scrollWidth>el.clientWidth) el.classList.add('tt-scroll');
 }
 let _ttTid=0;
-window.addEventListener('resize',()=>{clearTimeout(_ttTid);_ttTid=setTimeout(fitTopTabs,120)});
+window.addEventListener('resize',()=>{clearTimeout(_ttTid);_ttTid=setTimeout(function(){
+  fitTopTabs();
+  /* Bảng theo kênh khai thác phải đo lại: bề ngang hẹp làm ô "Tên kênh" xuống 2 dòng
+     nên chiều cao đo ở màn rộng chỉ còn chứa 7 dòng thay vì 10 (đã đo thật). */
+  if(typeof fitKenhRows==='function')fitKenhRows();
+},120)});
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitTopTabs);
 
 function kpi(val,label,sub,color){
@@ -2849,7 +2869,7 @@ function renderOverview(s){
   `;
   el.innerHTML+=buildNvBtSection(curYear);
   el.innerHTML+=kenhSection();                        // Đợt 3: doanh thu & TLBT theo kênh khai thác
-  el.innerHTML+=flowSection(s)+renderInfographic();   // Đợt 2: dòng chảy hồ sơ theo tháng
+  el.innerHTML+=renderInfographic();                  // khối "Dòng chảy hồ sơ theo tháng" đã bỏ 12/2026
   // 2 chart cũ (tiếp nhận/GQ theo GĐV, donut phân bổ tồn) đã bỏ 11/2026: lặp lại đúng
   // nội dung bảng ở tab Theo GĐV và biểu đồ phân bổ tồn ở tab Đề xuất cải tiến CLDV.
   // Chart TLBT theo nghiệp vụ do _refreshNvBtSection() vẽ khi TLBT_DATA tải xong.
@@ -3157,23 +3177,10 @@ function renderGdv(s){
       </div>
     </div>
 
-    ${gdvScorecard(s)}
 
   `+buildPhatSinhSection(curYear);
-  setTimeout(()=>{
-    // Tab Theo GĐV chỉ còn 1 biểu đồ: chu kỳ giải quyết (các chart donut/tỷ lệ/nghiệp vụ/dải ngày
-    // đã bỏ 11/2026 vì lặp lại đúng các cột đã có trong 2 bảng ngay phía trên).
-    if(s.cycle&&s.cycle.byGdv.length){
-      const cg=s.cycle.byGdv;
-      buildBar('chart-gdv-cycle',cg.map(g=>g.code),[
-        {label:'Trung vị (ngày)',data:cg.map(g=>g.cyc.med),backgroundColor:'#10b981'},
-        {label:'p90 (ngày)',data:cg.map(g=>g.cyc.p90),backgroundColor:'#f59e0b'}
-      ],[
-        {type:'line',data:Array(cg.length).fill(s.cycle.overall.med),borderColor:'#1d4ed8',
-         borderDash:[5,3],pointRadius:0,label:'Trung vị toàn phòng'}
-      ]);
-    }
-  },10);
+  /* 12/2026: tab Theo GĐV không còn biểu đồ nào — chart cuối cùng (chart-gdv-cycle) đã bỏ
+     cùng khối "Thẻ điểm chu kỳ giải quyết theo giám định viên". */
 }
 
 
@@ -4612,118 +4619,12 @@ function computeRiskStats(data){
          tyGt:data.length?Math.round(gtRows.length/data.length*1000)/10:0};
 }
 
-/* ═══ THẺ ĐIỂM CHU KỲ THEO GĐV (báo cáo 5) — khối phụ trong tab Theo GĐV ══════
-   Bảng tồn sẵn có chỉ đo "tồn bao nhiêu"; khối này đo "xử lý nhanh chậm thế nào và
-   nghẽn ở khâu nào", để 2 GĐV cùng tồn cao nhưng khác nguyên nhân thì ra biện pháp khác nhau. */
-function gdvScorecard(s){
-  const c=s.cycle;
-  if(!c||!c.byGdv.length)return'';
-  const medAll=c.overall.med;
-  // Gộp số liệu giảm trừ theo GĐV vào đây — trước 11/2026 là một bảng riêng ở tab Kiểm soát rủi ro,
-  // cùng một đối tượng (GĐV) nên gộp để không phải mở 2 tab mới chấm được một người.
-  const gtMap={};
-  ((s.risk&&s.risk.gdvGt)||[]).forEach(function(g){gtMap[g.code]=g});
-  const gtTot=((s.risk&&s.risk.gdvGt)||[]).reduce(function(a,g){
-    return{n:a.n+g.n,tien:a.tien+g.tien,tongHs:a.tongHs+g.tongHs}},{n:0,tien:0,tongHs:0});
-  const rows=c.byGdv.map((g,i)=>{
-    const clsC=medAll>0&&g.cyc.med>medAll*1.5?'hl-red':medAll>0&&g.cyc.med>medAll?'hl-amber':'hl-green';
-    const cls1=g.w1.med>=10?'hl-red':g.w1.med>=5?'hl-amber':'';
-    const cls2=g.w2.med>=15?'hl-red':g.w2.med>=10?'hl-amber':'';
-    return'<tr>'+
-      '<td>'+(i+1)+'</td>'+
-      '<td class="left"><b style="font-family:\'JetBrains Mono\',monospace">'+g.code+'</b>'+
-        '<br/><span style="font-size:.67rem;color:#64748b">'+g.name+'</span></td>'+
-      '<td>'+fmtN(g.cyc.n)+'</td>'+
-      '<td class="'+clsC+'"><b>'+g.cyc.med.toFixed(0)+'</b></td>'+
-      '<td>'+fmtN(g.cyc.p90)+'</td>'+
-      '<td style="color:#64748b">'+fmtN(g.cyc.max)+'</td>'+
-      '<td class="'+cls1+'"><b>'+g.w1.med.toFixed(0)+'</b></td>'+
-      '<td style="color:#64748b">'+fmtN(g.w1.p90)+'</td>'+
-      '<td class="'+cls2+'"><b>'+g.w2.med.toFixed(0)+'</b></td>'+
-      '<td style="color:#64748b">'+fmtN(g.w2.p90)+'</td>'+
-      '<td><b>'+fmtN(g.ton)+'</b></td>'+
-      '<td class="'+(g.idle14>=5?'hl-red':g.idle14?'hl-amber':'')+'">'+fmtN(g.idle14)+'</td>'+
-      '<td style="color:#64748b">'+fmtN(g.idleMax)+'</td>'+
-      '<td>'+fmtN((gtMap[g.code]||{}).n||0)+'</td>'+
-      '<td class="pct '+(((gtMap[g.code]||{}).ty||0)>=20?'hl-green':'')+'">'+
-        (((gtMap[g.code]||{}).ty||0)).toFixed(1)+'%</td>'+
-      '<td class="num" style="color:#047857">'+fmtMBC(((gtMap[g.code]||{}).tien)||0)+'</td>'+
-      '<td class="left">'+g.tags.map(t=>'<span class="flag-chip '+t.lv+'">'+t.t+'</span>').join('')+'</td>'+
-    '</tr>';
-  }).join('');
-  const L1=c.legs.filter(l=>l.short==='GĐ→Trình DG')[0]||{med:0,p90:0};
-  const L2=c.legs.filter(l=>l.short==='BL→Trình ĐNTT')[0]||{med:0,p90:0};
-  return''+
-  '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
-    '<div class="gdv-report-header" style="background:linear-gradient(135deg,#047857,#34d399)">'+
-      '<div class="title">THẺ ĐIỂM CHU KỲ GIẢI QUYẾT THEO GIÁM ĐỊNH VIÊN</div>'+
-      '<div class="period">Đơn vị: ngày &nbsp;·&nbsp; Chu kỳ = Ngày mở HSBT → Ngày duyệt bồi thường '+
-        '&nbsp;·&nbsp; Toàn phòng: trung vị <b>'+medAll.toFixed(0)+' ngày</b>, p90 <b>'+fmtN(c.overall.p90)+' ngày</b></div>'+
-    '</div>'+
-    '<div class="gdv-table-outer">'+
-      '<table class="gdv" style="min-width:1020px">'+
-        '<thead>'+
-          '<tr>'+
-            '<th rowspan="2" style="width:40px">Stt</th>'+
-            '<th rowspan="2" class="lv2" style="min-width:130px;text-align:left">Mã GĐV</th>'+
-            '<th colspan="4" class="lv2">Chu kỳ giải quyết (ngày)</th>'+
-            '<th colspan="2" class="lv2">Giám định → Trình duyệt giá</th>'+
-            '<th colspan="2" class="lv2">Bảo lãnh → Trình ĐNTT</th>'+
-            '<th colspan="3" class="lv2">Hồ sơ tồn</th>'+
-            '<th colspan="3" class="lv2">Giảm trừ bồi thường</th>'+
-            '<th rowspan="2" class="lv2" style="min-width:190px;text-align:left">Nhận định nghẽn</th>'+
-          '</tr>'+
-          '<tr>'+
-            '<th class="lv3" style="width:70px" title="'+STAT_TIP.n+'">HS đo</th>'+
-            '<th class="lv3" style="width:80px" title="'+STAT_TIP.tv+'">Trung vị</th>'+
-            '<th class="lv3" style="width:60px" title="'+STAT_TIP.p90+'">p90</th>'+
-            '<th class="lv3" style="width:60px" title="'+STAT_TIP.max+'">Max</th>'+
-            '<th class="lv3" style="width:80px" title="'+STAT_TIP.tv+'">Trung vị</th>'+
-            '<th class="lv3" style="width:60px" title="'+STAT_TIP.p90+'">p90</th>'+
-            '<th class="lv3" style="width:80px" title="'+STAT_TIP.tv+'">Trung vị</th>'+
-            '<th class="lv3" style="width:60px" title="'+STAT_TIP.p90+'">p90</th>'+
-            '<th class="lv3" style="width:70px">Đang tồn</th>'+
-            '<th class="lv3" style="width:90px">Đứng yên<br/>&gt;14 ngày</th>'+
-            '<th class="lv3" style="width:80px">Đứng yên<br/>max</th>'+
-            '<th class="lv3" style="width:70px">Số HS</th>'+
-            '<th class="lv3" style="width:80px" title="Số HS có giảm trừ ÷ tổng HS thụ lý">Tỷ lệ<br/>phát hiện</th>'+
-            '<th class="lv3" style="width:96px">Tiền giảm trừ</th>'+
-          '</tr>'+
-        '</thead>'+
-        '<tbody>'+rows+'</tbody>'+
-        '<tfoot><tr>'+
-          '<td colspan="2" class="left"><b>Toàn phòng</b></td>'+
-          '<td><b>'+fmtN(c.overall.n)+'</b></td>'+
-          '<td><b>'+c.overall.med.toFixed(0)+'</b></td>'+
-          '<td><b>'+fmtN(c.overall.p90)+'</b></td>'+
-          '<td>'+fmtN(c.overall.max)+'</td>'+
-          '<td><b>'+L1.med.toFixed(0)+'</b></td>'+
-          '<td>'+fmtN(L1.p90)+'</td>'+
-          '<td><b>'+L2.med.toFixed(0)+'</b></td>'+
-          '<td>'+fmtN(L2.p90)+'</td>'+
-          '<td><b>'+fmtN(c.tonTotal)+'</b></td>'+
-          '<td colspan="2"><b>'+fmtN(c.idle30)+'</b> HS đứng yên &gt;30 ngày</td>'+
-          '<td><b>'+fmtN(gtTot.n)+'</b></td>'+
-          '<td class="pct"><b>'+(gtTot.tongHs?(gtTot.n/gtTot.tongHs*100):0).toFixed(1)+'%</b></td>'+
-          '<td class="num" style="color:#047857"><b>'+fmtMBC(gtTot.tien)+'</b></td>'+
-          '<td></td>'+
-        '</tr></tfoot>'+
-      '</table>'+
-    '</div>'+
-    '<div class="gdv-report-footer">'+
-      'Dùng <b>trung vị</b> thay vì trung bình để 1–2 hồ sơ cá biệt không làm lệch cả GĐV. '+
-      '"Đứng yên" = số ngày kể từ mốc quy trình sau cùng của hồ sơ. '+
-      'Chu kỳ chỉ đo trên hồ sơ đã có Ngày duyệt bồi thường, nên GĐV có ít hồ sơ hoàn tất thì cột "HS đo" nhỏ — '+
-      'đừng xếp hạng khi "HS đo" quá ít. Chi tiết từng chặng xem tab <b>⏱️ Tiến độ &amp; Hồ sơ tồn</b>. '+
-      'Ba cột <b>Giảm trừ bồi thường</b> gộp từ bảng riêng cũ ở tab Kiểm soát rủi ro — tỷ lệ phát hiện cao là điểm cộng '+
-      '(giữ lại được tiền cho PTI), không phải điểm trừ.'+
-      statLegend()+
-    '</div>'+
-  '</div>'+
-  '<div class="chart-card" style="margin-bottom:20px">'+
-    '<h3>Chu kỳ giải quyết theo GĐV (ngày) — cột xanh: mức bình thường, cột cam: 10% chậm nhất</h3>'+
-    '<div class="chart-wrap"><canvas id="chart-gdv-cycle"></canvas></div></div>';
-}
+/* ═══ THẺ ĐIỂM CHU KỲ THEO GĐV — ĐÃ BỎ 12/2026 ════════════════════════
+   Người dùng yêu cầu bỏ cả bảng "THẺ ĐIỂM CHU KỲ GIẢI QUYẾT THEO GIÁM ĐỊNH VIÊN"
+   lẫn biểu đồ đi kèm (chart-gdv-cycle). Hàm gdvScorecard() đã xoá hẳn.
+   ⚠ Theo đó 3 cột "Giảm trừ bồi thường theo GĐV" (gộp vào thẻ điểm 11/2026, trước
+   đó là bảng riêng ở tab Kiểm soát rủi ro) cũng không còn chỗ hiển thị; s.risk.gdvGt
+   vẫn được computeRiskStats() tính như cũ. Muốn khôi phục: lấy từ commit trước 12/2026. */
 
 /* ═══ TAB TIẾN ĐỘ THEO CHẶNG (báo cáo 1 + 2) ═════════════════════════════════ */
 const OWN_FILL={'own-make':'#10b981','own-check':'#3b82f6','own-val':'#8b5cf6',
@@ -4984,6 +4885,29 @@ function renderRisk(s){
     '<td style="text-align:right;font-family:\'JetBrains Mono\',monospace;font-size:.72rem">'+(g.csr>0?fmtMBC(g.csr):'—')+'</td>'+
   '</tr>').join('');
 
+  /* ── Bảng giảm trừ theo GĐV (khôi phục 04/12/2026) ──────────────────────────
+     3 cột này từng là bảng riêng ở đây, 11/2026 gộp vào "Thẻ điểm chu kỳ GĐV" ở tab Theo
+     GĐV, rồi 04/12/2026 thẻ điểm đó bị bỏ → người dùng yêu cầu dựng lại thành bảng nhỏ ở đây.
+     Đọc thẳng s.risk.gdvGt (computeRiskStats đã tính sẵn), không tính lại. */
+  const gg=k.gdvGt||[];
+  const ggT=gg.reduce(function(a,g){return{n:a.n+g.n,tien:a.tien+g.tien,tongHs:a.tongHs+g.tongHs}},
+                      {n:0,tien:0,tongHs:0});
+  /* Mẫu số của cột "Tỷ trọng tiền" là tổng của chính bảng này, không phải k.gtSum: hồ sơ
+     của mã GĐV ngoài GDV_NAMES không vào bảng nên 2 số có thể lệch — chênh lệch in ở chân bảng. */
+  const ggKhac=k.gtSum-ggT.tien, ggKhacN=k.gtCount-ggT.n;
+  const ggRows=gg.map(function(g,i){
+    return'<tr>'+
+      '<td>'+(i+1)+'</td>'+
+      '<td class="left"><b style="font-family:\'JetBrains Mono\',monospace">'+escH(g.code)+'</b>'+
+        '<br/><span style="font-size:.7rem;color:#64748b">'+escH(g.name)+'</span></td>'+
+      '<td>'+fmtN(g.tongHs)+'</td>'+
+      '<td><b>'+fmtN(g.n)+'</b></td>'+
+      '<td class="pct '+(g.ty>=20?'hl-green':'')+'">'+g.ty.toFixed(1)+'%</td>'+
+      '<td class="num" style="color:#047857;font-weight:700">'+fmtMBC(g.tien)+'</td>'+
+      '<td class="pct">'+(ggT.tien>0?(g.tien/ggT.tien*100).toFixed(1):'0.0')+'%</td>'+
+    '</tr>';
+  }).join('');
+
   el.innerHTML=
   '<div class="note-box">'+
     '<b>Lưu ý khi dùng báo cáo này:</b> phần 3–4 chỉ liệt kê <b>dấu hiệu cần rà soát</b> dựa trên quan hệ ngày tháng '+
@@ -5032,13 +4956,58 @@ function renderRisk(s){
     '<div class="gdv-report-footer">'+
       'Hồ sơ giảm trừ vì khách không thông báo ngay / không giữ hiện trường vừa là tiền giữ lại được, '+
       'vừa là <b>danh sách rủi ro khiếu nại</b> — nên đối chiếu với tab Đề xuất cải tiến CLDV. '+
-      'Số liệu giảm trừ <b>theo từng GĐV</b> đã gộp vào thẻ điểm ở tab 👤 Theo GĐV.'+
+      'Số liệu giảm trừ <b>theo từng GĐV</b> xem bảng 2 ngay dưới.'+
+    '</div>'+
+  '</div>'+
+
+  /* 2. Giảm trừ theo GĐV — bảng nhỏ, không biểu đồ (chỉ 7 dòng, chart lặp đúng các cột). */
+  '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
+    '<div class="gdv-report-header" style="background:linear-gradient(135deg,#047857,#34d399)">'+
+      '<div class="title">2. GIẢM TRỪ BỒI THƯỜNG THEO GIÁM ĐỊNH VIÊN</div>'+
+      '<div class="period">Toàn phòng <b>'+fmtN(ggT.n)+' hồ sơ</b> có giảm trừ / <b>'+fmtMBC(ggT.tien)+
+        '</b> &nbsp;·&nbsp; tỷ lệ phát hiện chung <b>'+
+        (ggT.tongHs?(ggT.n/ggT.tongHs*100).toFixed(1):'0.0')+'%</b> &nbsp;·&nbsp; '+
+        'xếp theo tiền giảm trừ giảm dần</div>'+
+    '</div>'+
+    '<div class="gdv-table-outer">'+
+      '<table class="gdv" style="min-width:720px">'+
+        '<thead><tr>'+
+          '<th style="width:40px">Stt</th>'+
+          '<th class="lv2" style="min-width:160px;text-align:left">Mã GĐV</th>'+
+          '<th class="lv3" style="width:110px" title="Tổng số hồ sơ GĐV thụ lý trong kỳ dữ liệu đang tải">Tổng HS thụ lý</th>'+
+          '<th class="lv2" style="width:110px">Số HS có giảm trừ</th>'+
+          '<th class="lv2" style="width:110px" title="Số HS có giảm trừ ÷ tổng HS thụ lý">Tỷ lệ phát hiện</th>'+
+          '<th class="lv2" style="width:130px">Tiền giảm trừ</th>'+
+          '<th class="lv3" style="width:90px">Tỷ trọng tiền</th>'+
+        '</tr></thead>'+
+        '<tbody>'+(ggRows||'<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text2)">Không có hồ sơ giảm trừ</td></tr>')+'</tbody>'+
+        '<tfoot><tr>'+
+          '<td colspan="2" class="left"><b>Toàn phòng</b></td>'+
+          '<td><b>'+fmtN(ggT.tongHs)+'</b></td>'+
+          '<td><b>'+fmtN(ggT.n)+'</b></td>'+
+          '<td class="pct"><b>'+(ggT.tongHs?(ggT.n/ggT.tongHs*100).toFixed(1):'0.0')+'%</b></td>'+
+          '<td class="num" style="color:#047857"><b>'+fmtMBC(ggT.tien)+'</b></td>'+
+          '<td class="pct"><b>100%</b></td>'+
+        '</tr></tfoot>'+
+      '</table>'+
+    '</div>'+
+    '<div class="gdv-report-footer">'+
+      'Tỷ lệ phát hiện cao là <b>điểm cộng</b> (giữ lại được tiền cho PTI), không phải điểm trừ — '+
+      'ô tô xanh là từ 20% trở lên. Mẫu số là <b>toàn bộ hồ sơ GĐV thụ lý trong kỳ dữ liệu đang tải</b> '+
+      '(kể cả hồ sơ đã thanh toán và đã hủy), nên đừng so với tỷ lệ tính trên một tập hồ sơ khác. '+
+      'Chỉ liệt kê các mã GĐV trong danh sách của phòng.'+
+      (ggKhacN>0||ggKhac>0
+        ?' Còn <b>'+fmtN(ggKhacN)+' hồ sơ</b> / <b>'+fmtMBC(ggKhac)+'</b> giảm trừ thuộc mã GĐV '+
+         'ngoài danh sách (hoặc ô GĐV để trống) nên không vào bảng này — vì vậy tổng ở đây nhỏ hơn '+
+         'bảng 1 ('+fmtMBC(k.gtSum)+').'
+        :'')+
+      ' Chi tiết từng hồ sơ xem bảng 5 cùng tab.'+
     '</div>'+
   '</div>'+
 
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#7f1d1d,#ef4444)">'+
-      '<div class="title">2. TỔNG HỢP DẤU HIỆU CẦN RÀ SOÁT</div>'+
+      '<div class="title">3. TỔNG HỢP DẤU HIỆU CẦN RÀ SOÁT</div>'+
       '<div class="period">'+fmtN(k.flagged.length)+' hồ sơ có ít nhất 1 dấu hiệu '+
         '&nbsp;·&nbsp; Một hồ sơ có thể mang nhiều dấu hiệu nên tổng các dòng lớn hơn số hồ sơ</div>'+
     '</div>'+
@@ -5063,7 +5032,7 @@ function renderRisk(s){
 
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#b91c1c,#f87171)">'+
-      '<div class="title">3. DANH SÁCH HỒ SƠ CẦN RÀ SOÁT — TOP 100</div>'+
+      '<div class="title">4. DANH SÁCH HỒ SƠ CẦN RÀ SOÁT — TOP 100</div>'+
       '<div class="period">Sắp xếp theo mức độ dấu hiệu rồi theo số tiền giảm dần '+
         '&nbsp;·&nbsp; Tổng '+fmtN(k.flagged.length)+' hồ sơ có dấu hiệu</div>'+
     '</div>'+
@@ -5089,7 +5058,7 @@ function renderRisk(s){
 
   '<div class="gdv-report-wrap">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#065f46,#059669)">'+
-      '<div class="title">4. DANH SÁCH HỒ SƠ CÓ GIẢM TRỪ — TOP 60 THEO SỐ TIỀN</div>'+
+      '<div class="title">5. DANH SÁCH HỒ SƠ CÓ GIẢM TRỪ — TOP 60 THEO SỐ TIỀN</div>'+
       '<div class="period">Tổng '+fmtN(k.gtCount)+' hồ sơ có giảm trừ / '+fmtMBC(k.gtSum)+'</div>'+
     '</div>'+
     '<div class="gdv-table-outer" style="max-height:520px;overflow-y:auto">'+
@@ -5422,10 +5391,10 @@ function hsDetailTableHTML(list){
 
 /* ═════════════════════════════════════════════════════════════════════════════
    ĐỢT 2 — 5 BÁO CÁO BỔ SUNG (11/2026). Tất cả đều gắn vào tab SẴN CÓ, không thêm nút tab:
-     3.  Dòng chảy hồ sơ theo tháng        → cuối khối Tổng quan           (flowSection)
+     3.  Dòng chảy hồ sơ theo tháng        → ĐÃ BỎ 12/2026 (xem ghi chú bên dưới)
      11. Gara theo chất lượng phối hợp     → mục 4 tab Tiến độ & Hồ sơ tồn (garageSection — 11/2026 gộp với BC1)
-     10. Tần suất tổn thất xe / khách hàng → mục 5–6 tab Kiểm soát rủi ro  (repeatSection)
-     13. Công nợ & dòng tiền bồi thường    → mục 7–8 tab Kiểm soát rủi ro  (debtSection)
+     10. Tần suất tổn thất xe / khách hàng → mục 6–7 tab Kiểm soát rủi ro  (repeatSection)
+     13. Công nợ & dòng tiền bồi thường    → mục 8–9 tab Kiểm soát rủi ro  (debtSection)
      12. Chất lượng dữ liệu khai báo       → mục 5 tab Tiến độ & Hồ sơ tồn (dataQualitySection)
    Dùng lại helper của Đợt 1: dayGap · statsOf · dataAsOf · lastStage · parseTon · parseMoney.
    ═════════════════════════════════════════════════════════════════════════════ */
@@ -5434,143 +5403,10 @@ function emptyVal(v){const t=String(v==null?'':v).trim();return!t||t==='-'}
 function traKhOf(r){return parseMoney(r['Tiền BT đã trả cho KH']||r['Tiền BT đã trả cho KH '])}
 function garaNameOf(r){return String(r['Tên garage (thường gọi)']||r['Tên garage (ĐKKD)']||'').trim()}
 
-/* ── 3. DÒNG CHẢY HỒ SƠ THEO THÁNG ────────────────────────────────────────────
-   Khác với khối "HS phát sinh theo tháng" có sẵn ở tab Theo GĐV (chỉ đếm phát sinh
-   theo từng GĐV): ở đây so phát sinh ↔ đã duyệt BT trong cùng tháng và dựng tồn lũy kế
-   cuối mỗi tháng, để trả lời "năng lực xử lý có theo kịp phát sinh không". */
-function computeFlowStats(data){
-  const asOf=dataAsOf(data);
-  const base=new Date(asOf.getFullYear(),asOf.getMonth(),1);
-  const months=[];
-  for(let i=11;i>=0;i--)months.push(new Date(base.getFullYear(),base.getMonth()-i,1));
-  const rs=data.map(r=>({
-    o:parseDate(r['Ngày mở HSBT']),
-    d:parseDate(r['Ngày duyệt bồi thường']),
-    p:parseDate(r['Ngày trả tiền GR']),
-    bt:parseMoney(r['Tiền ước/duyệt BT']),
-    tra:parseMoney(r['Tiền BT đã trả cho GR'])+traKhOf(r)
-  }));
-  const out=months.map(function(m){
-    const next=new Date(m.getFullYear(),m.getMonth()+1,1), endMs=next.getTime()-1;
-    let ps=0,gq=0,tienPs=0,tienTra=0,ton=0;
-    rs.forEach(function(x){
-      if(x.o&&x.o>=m&&x.o<next){ps++;tienPs+=x.bt;}
-      if(x.d&&x.d>=m&&x.d<next)gq++;
-      if(x.p&&x.p>=m&&x.p<next)tienTra+=x.tra;
-      if(x.o&&x.o.getTime()<=endMs&&(!x.d||x.d.getTime()>endMs))ton++;
-    });
-    return{label:'T'+(m.getMonth()+1)+'/'+String(m.getFullYear()).slice(2),
-      ps:ps,gq:gq,ton:ton,tienPs:tienPs,tienTra:tienTra,
-      ty:ps>0?Math.round(gq/ps*1000)/10:0,net:gq-ps};
-  });
-  const act=out.filter(function(x){return x.ps>0||x.gq>0});
-  /* File xuất của hệ thống chỉ chứa hồ sơ từ một mốc ngày nhất định, nên các tháng đầu dải
-     có hồ sơ phát sinh (tồn chuyển sang) nhưng KHÔNG có hồ sơ duyệt BT — những hồ sơ duyệt
-     xong trước phạm vi xuất đã bị cắt. Đánh dấu các tháng đó là "chưa đủ dữ liệu" và loại
-     khỏi tỷ lệ cả kỳ, nếu không tỷ lệ giải quyết bị kéo xuống sai (93,2% thay vì 102,8%). */
-  let firstGq=-1;
-  for(let i=0;i<act.length;i++){if(act[i].gq>0){firstGq=i;break}}
-  act.forEach(function(x,i){x.partial=(firstGq>0&&i<firstGq)});
-  const full=act.filter(function(x){return!x.partial});
-  const sumPs=full.reduce(function(a,x){return a+x.ps},0);
-  const sumGq=full.reduce(function(a,x){return a+x.gq},0);
-  return{months:out,act:act,full:full,sumPs:sumPs,sumGq:sumGq,
-    partialN:act.length-full.length,
-    ty:sumPs>0?Math.round(sumGq/sumPs*1000)/10:0,asOf:asOf,
-    tonCuoi:out[out.length-1].ton};
-}
-
-function flowSection(s){
-  const f=computeFlowStats(s.rows);
-  if(!f.act.length)return'';
-  // Hàm này trả về chuỗi HTML để hàm gọi nối vào innerHTML; setTimeout chạy sau khi
-  // chuỗi đó đã được gắn vào DOM nên 2 canvas chắc chắn tồn tại.
-  setTimeout(function(){
-    // Chỉ lấy tháng đủ dữ liệu, nếu không 2 cột đầu = 0 gây hiểu nhầm.
-    // Gộp 2 chart cũ làm 1: tồn lũy kế vẽ dạng đường trên cùng trục (cùng bậc độ lớn với số HS).
-    buildBar('chart-flow-ps',f.full.map(function(x){return x.label}),[
-      {label:'HS phát sinh',data:f.full.map(function(x){return x.ps}),backgroundColor:'#60a5fa'},
-      {label:'HS đã duyệt BT',data:f.full.map(function(x){return x.gq}),backgroundColor:'#34d399'}
-    ],[
-      {type:'line',label:'Tồn lũy kế cuối tháng',data:f.full.map(function(x){return x.ton}),
-       borderColor:'#f59e0b',backgroundColor:'#f59e0b',borderWidth:2.5,pointRadius:3,tension:.25}
-    ]);
-  },10);
-  const rows=f.act.map(function(x,i){
-    const clsTy=x.ty>=100?'hl-green':x.ty>=80?'hl-amber':'hl-red';
-    const clsNet=x.net<0?'hl-red':'hl-green';
-    if(x.partial)return'<tr style="color:#94a3b8;font-style:italic">'+
-      '<td>'+(i+1)+'</td>'+
-      '<td class="left"><b>'+x.label+'</b></td>'+
-      '<td>'+fmtN(x.ps)+'</td>'+
-      '<td colspan="3" style="font-size:.72rem">Chưa đủ dữ liệu — hồ sơ duyệt BT trong tháng này nằm ngoài phạm vi file xuất</td>'+
-      '<td>'+fmtN(x.ton)+'</td>'+
-      '<td class="num">'+fmtMBC(x.tienPs)+'</td>'+
-      '<td style="text-align:right">–</td>'+
-    '</tr>';
-    return'<tr>'+
-      '<td>'+(i+1)+'</td>'+
-      '<td class="left"><b>'+x.label+'</b></td>'+
-      '<td><b>'+fmtN(x.ps)+'</b></td>'+
-      '<td class="hl-green">'+fmtN(x.gq)+'</td>'+
-      '<td class="pct '+clsTy+'">'+x.ty.toFixed(1)+'%</td>'+
-      '<td class="'+clsNet+'">'+(x.net>0?'+':'')+fmtN(x.net)+'</td>'+
-      '<td><b>'+fmtN(x.ton)+'</b></td>'+
-      '<td style="text-align:right;font-family:\'JetBrains Mono\',monospace">'+fmtMBC(x.tienPs)+'</td>'+
-      '<td style="text-align:right;font-family:\'JetBrains Mono\',monospace;color:#047857">'+fmtMBC(x.tienTra)+'</td>'+
-    '</tr>';
-  }).join('');
-  const last=f.act[f.act.length-1];
-  const lb=f.full.map(function(x){return x.label});
-  const xu=f.ty>=100?'Năng lực xử lý theo kịp phát sinh':'Năng lực xử lý chưa theo kịp phát sinh';
-  return''+
-  '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
-    '<div class="gdv-report-header" style="background:linear-gradient(135deg,#1d4ed8,#60a5fa)">'+
-      '<div class="title">DÒNG CHẢY HỒ SƠ THEO THÁNG — PHÁT SINH · GIẢI QUYẾT · TỒN LŨY KẾ</div>'+
-      '<div class="period">12 tháng gần nhất tính đến '+
-        f.asOf.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'})+
-        ' &nbsp;·&nbsp; '+fmtN(f.full.length)+' tháng đủ dữ liệu: phát sinh <b>'+fmtN(f.sumPs)+
-        '</b> / đã duyệt BT <b>'+fmtN(f.sumGq)+'</b> = <b>'+f.ty.toFixed(1)+'%</b> — '+xu+'</div>'+
-    '</div>'+
-    '<div class="gdv-table-outer">'+
-      '<table class="gdv" style="min-width:880px">'+
-        '<thead><tr>'+
-          '<th style="width:40px">Stt</th>'+
-          '<th class="lv2" style="width:90px;text-align:left">Tháng</th>'+
-          '<th class="lv2" style="width:110px">HS phát sinh</th>'+
-          '<th class="lv2" style="width:110px">HS đã duyệt BT</th>'+
-          '<th class="lv3" style="width:100px">Giải quyết / Phát sinh</th>'+
-          '<th class="lv3" style="width:90px">Chênh lệch</th>'+
-          '<th class="lv2" style="width:110px">Tồn cuối tháng</th>'+
-          '<th class="lv2" style="width:130px">Tiền ước/duyệt PS</th>'+
-          '<th class="lv3" style="width:130px">Tiền đã chi trả</th>'+
-        '</tr></thead>'+
-        '<tbody>'+rows+'</tbody>'+
-        '<tfoot><tr>'+
-          '<td colspan="2" class="left"><b>Cả kỳ ('+fmtN(f.full.length)+' tháng đủ dữ liệu)</b></td>'+
-          '<td><b>'+fmtN(f.sumPs)+'</b></td>'+
-          '<td class="hl-green"><b>'+fmtN(f.sumGq)+'</b></td>'+
-          '<td class="pct"><b>'+f.ty.toFixed(1)+'%</b></td>'+
-          '<td class="'+(f.sumGq-f.sumPs<0?'hl-red':'hl-green')+'"><b>'+
-            (f.sumGq-f.sumPs>0?'+':'')+fmtN(f.sumGq-f.sumPs)+'</b></td>'+
-          '<td><b>'+fmtN(last.ton)+'</b></td>'+
-          '<td colspan="2" class="left" style="font-style:italic;color:#475569">Tồn cuối kỳ gần nhất</td>'+
-        '</tr></tfoot>'+
-      '</table>'+
-    '</div>'+
-    '<div class="gdv-report-footer">'+
-      '"Tồn cuối tháng" = số hồ sơ đã mở tính đến cuối tháng mà chưa có Ngày duyệt bồi thường — '+
-      'đây là tồn lũy kế theo mốc quy trình, không phải cột "Số ngày tồn" của hệ thống. '+
-      '"Tiền đã chi trả" quy theo Ngày trả tiền GR nên hồ sơ chỉ trả cho khách (không qua gara) chưa được tính vào tháng.'+
-      (f.partialN?' <b>'+fmtN(f.partialN)+' tháng đầu dải</b> chỉ có hồ sơ tồn chuyển sang, không có hồ sơ duyệt BT '+
-        '(file xuất của hệ thống cắt theo mốc ngày) nên được tô xám và <b>loại khỏi tỷ lệ cả kỳ</b> — '+
-        'nếu tính vào thì tỷ lệ giải quyết bị kéo xuống sai.':'')+
-    '</div>'+
-  '</div>'+
-  '<div class="chart-card" style="margin-bottom:20px">'+
-    '<h3>Dòng chảy hồ sơ theo tháng — phát sinh · đã duyệt BT · tồn lũy kế (số HS)</h3>'+
-    '<div class="chart-wrap"><canvas id="chart-flow-ps"></canvas></div></div>';
-}
+/* ── 3. DÒNG CHẢY HỒ SƠ THEO THÁNG — ĐÃ BỎ 12/2026 ──────────────────
+   Người dùng yêu cầu bỏ cả bảng "DÒNG CHẢY HỒ SƠ THEO THÁNG" lẫn biểu đồ đi kèm
+   (chart-flow-ps). Hai hàm computeFlowStats() + flowSection() đã xoá hẳn — muốn khôi
+   phục thì lấy lại từ commit trước 12/2026, đừng dựng lại bằng trí nhớ. */
 
 /* ── 11. GARA THEO CHẤT LƯỢNG PHỐI HỢP ───────────────────────────────────────
    BC1 sẵn có chỉ xếp gara theo doanh thu. Khối này thêm 2 thước đo thời gian đã đo
@@ -5708,7 +5544,7 @@ function repeatSection(s){
   return''+
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#92400e,#f59e0b)">'+
-      '<div class="title">5. TẦN SUẤT TỔN THẤT THEO XE — PHỤC VỤ TÁI TỤC &amp; MỨC KHẤU TRỪ</div>'+
+      '<div class="title">6. TẦN SUẤT TỔN THẤT THEO XE — PHỤC VỤ TÁI TỤC &amp; MỨC KHẤU TRỪ</div>'+
       '<div class="period"><b>'+fmtN(R.c2)+' xe</b> có ≥2 vụ (chiếm '+fmtN(R.hsMulti)+' hồ sơ / '+
         fmtMBC(R.btMulti)+') &nbsp;·&nbsp; <b>'+fmtN(R.c3)+' xe</b> ≥3 vụ &nbsp;·&nbsp; <b>'+
         fmtN(R.c4)+' xe</b> ≥4 vụ &nbsp;·&nbsp; Tổng '+fmtN(R.totalPlates)+' xe trong kỳ</div>'+
@@ -5739,7 +5575,7 @@ function repeatSection(s){
   '</div>'+
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#b45309,#fbbf24)">'+
-      '<div class="title">6. KHÁCH HÀNG PHÁT SINH NHIỀU HỒ SƠ (≥5 VỤ TRONG KỲ)</div>'+
+      '<div class="title">7. KHÁCH HÀNG PHÁT SINH NHIỀU HỒ SƠ (≥5 VỤ TRONG KỲ)</div>'+
       '<div class="period"><b>'+fmtN(R.cus.length)+' khách hàng</b> — phần lớn là khách tổ chức / đội xe, '+
         'cần soi tỷ lệ bồi thường trên từng khách khi tái tục</div>'+
     '</div>'+
@@ -5870,7 +5706,7 @@ function debtSection(s){
   return''+
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6)">'+
-      '<div class="title">7. CÔNG NỢ &amp; DÒNG TIỀN BỒI THƯỜNG</div>'+
+      '<div class="title">8. CÔNG NỢ &amp; DÒNG TIỀN BỒI THƯỜNG</div>'+
       '<div class="period">Đã duyệt bồi thường nhưng chưa chi trả: <b>'+fmtN(D.pend.length)+' hồ sơ</b> / <b>'+
         fmtMBC(D.pendBt)+'</b> &nbsp;·&nbsp; Hồ sơ tạm ứng còn theo dõi: <b>'+fmtN(D.adv.length)+' hồ sơ</b> / <b>'+
         fmtMBC(D.advCon)+'</b> &nbsp;·&nbsp; Cứu hộ: '+fmtN(D.cuuHoN)+' HS / '+fmtMBC(D.cuuHoTien)+
@@ -5919,7 +5755,7 @@ function debtSection(s){
   '</div>'+
   '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
     '<div class="gdv-report-header" style="background:linear-gradient(135deg,#7f1d1d,#dc2626)">'+
-      '<div class="title">8. HỒ SƠ TẠM ỨNG</div>'+
+      '<div class="title">9. HỒ SƠ TẠM ỨNG</div>'+
       '<div class="period">'+(D.adv.length?
         '<b>'+fmtN(D.adv.length)+' hồ sơ</b> còn phải theo dõi ('+fmtMBC(D.advCon)+' tạm ứng chưa thu hồi)'+
         ' &nbsp;·&nbsp; thực tế còn treo <b>'+
@@ -6067,6 +5903,7 @@ function switchTab(name,btn){
   });
   if(name==='dashboard'){
     syncDashTableHeight();                    // đo lại chiều cao bảng khi tab vừa hiện
+    fitKenhRows();                            // (đo khi tab đang ẩn ra 0 nên phải đo lại ở đây)
     // Nút tab nay là "Tổng quan" nên KHÔNG tự xổ menu khi mới vào tab (sẽ gây nhiễu);
     // bấm lại nút tab lúc đang đứng ở đây mới bật/tắt menu. Trong tab còn nút 🎯 riêng.
     if(sameTab){ if(dashDDOpen())closeDashDD(); else openDashDD(); }
@@ -6550,7 +6387,7 @@ function cldvActionSection(s){
     '<div class="gdv-report-wrap" style="margin-bottom:14px">'+
       '<div class="gdv-report-header" style="background:linear-gradient(135deg,#7f1d1d,#ef4444)">'+
         '<div class="title">4.4. SÁNG KIẾN TỪ KIỂM SOÁT RỦI RO, CÔNG NỢ VÀ CHẤT LƯỢNG DỮ LIỆU</div>'+
-        '<div class="period">Nguồn: tab 🛡️ Kiểm soát rủi ro (mục 1–8) và mục 5 tab ⏱️ Tiến độ &amp; Hồ sơ tồn</div>'+
+        '<div class="period">Nguồn: tab 🛡️ Kiểm soát rủi ro (mục 1–9) và mục 5 tab ⏱️ Tiến độ &amp; Hồ sơ tồn</div>'+
       '</div>'+
       '<div class="gdv-table-outer">'+
         '<table class="gdv" style="min-width:1080px">'+
