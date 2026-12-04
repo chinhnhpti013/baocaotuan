@@ -1073,11 +1073,141 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 .claim-clear{background:#e2e8f0;color:#334155}
 .claim-count{font-size:.76rem;color:var(--text2)}
 .claim-count b{color:#047857}
+
+/* ── CỔNG MẬT KHẨU (#gate-screen, 12/2026) ───────────────────────────────────
+   Dùng lại hệ màu của màn đăng nhập cũ (đã gỡ 04/12/2026) nhưng tiền tố .gate-
+   để không trùng với CSS .login-* cũ nếu có ai lấy lại từ commit trước. */
+#gate-screen{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0a1929 0%,#0d2b4e 50%,#1565C0 100%);
+  padding:24px;
+}
+.gate-card{
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);
+  border-radius:24px;padding:38px 34px 28px;width:100%;max-width:410px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.1);
+  backdrop-filter:blur(16px);text-align:center;
+  animation:gateIn .45s cubic-bezier(.22,1,.36,1);
+}
+@keyframes gateIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.gate-logo{display:flex;justify-content:center;margin-bottom:12px}
+.gate-brand{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(144,202,249,.75);margin-bottom:14px}
+.gate-title{font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:6px}
+.gate-sub{font-size:.8rem;color:rgba(255,255,255,.45);margin-bottom:24px;line-height:1.5}
+.gate-field{text-align:left;margin-bottom:14px}
+.gate-field label{display:block;font-size:.75rem;font-weight:600;color:rgba(255,255,255,.6);margin-bottom:6px;letter-spacing:.03em}
+.gate-input-wrap{position:relative;display:flex;align-items:center}
+.gate-icon{position:absolute;left:12px;width:16px;height:16px;color:rgba(255,255,255,.35);pointer-events:none;flex-shrink:0}
+.gate-input-wrap input{
+  width:100%;padding:11px 40px 11px 36px;
+  background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.14);border-radius:10px;
+  color:#fff;font-size:1rem;font-family:'Be Vietnam Pro',sans-serif;outline:none;
+  transition:border-color .18s,background .18s;
+}
+.gate-input-wrap input::placeholder{color:rgba(255,255,255,.28);font-size:.88rem}
+.gate-input-wrap input:focus{border-color:rgba(99,161,241,.7);background:rgba(255,255,255,.12)}
+.gate-eye{
+  position:absolute;right:10px;background:none;border:none;cursor:pointer;padding:4px;
+  color:rgba(255,255,255,.35);transition:color .15s;display:flex;
+}
+.gate-eye:hover{color:rgba(255,255,255,.7)}
+.gate-eye svg{width:16px;height:16px}
+.gate-err{font-size:.78rem;color:#fca5a5;min-height:20px;margin-bottom:6px;text-align:left;line-height:1.5}
+.btn-gate{
+  width:100%;padding:12px;border:none;border-radius:10px;font-size:.92rem;font-weight:700;
+  font-family:'Be Vietnam Pro',sans-serif;cursor:pointer;
+  background:linear-gradient(135deg,#1976D2,#1565C0);color:#fff;
+  box-shadow:0 4px 16px rgba(21,101,192,.5),0 2px 0 rgba(0,0,0,.2);
+  transition:all .18s;margin-top:2px;
+}
+.btn-gate:hover:not(:disabled){background:linear-gradient(135deg,#2196f3,#1976D2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(21,101,192,.55)}
+.btn-gate:active:not(:disabled){transform:translateY(1px);box-shadow:0 2px 8px rgba(21,101,192,.4)}
+.btn-gate:disabled{opacity:.6;cursor:progress}
+.gate-foot{font-size:.68rem;color:rgba(255,255,255,.26);margin-top:20px;line-height:1.6}
+
+/* ── Ô SỐ BẤM ĐƯỢC + HỘP CHI TIẾT HỒ SƠ (drill-down bảng GĐV, 12/2026) ───────
+   .drill-num là <button> chứ không phải <a>: không có đường dẫn nào để đi tới, và
+   nút thì bàn phím Tab tới được, Enter/Space bấm được — đúng ngữ nghĩa.
+   Màu chữ KẾ THỪA ô (color:inherit) để không phá các ô đã tô cảnh báo hl-red/hl-amber
+   và các màu inline của cột 30–45 / 45–90 ngày. */
+.drill-num{
+  font:inherit;color:inherit;background:none;border:none;padding:0 2px;margin:0;
+  cursor:pointer;border-bottom:1.5px dotted currentColor;border-radius:3px;
+  transition:background .14s,box-shadow .14s;
+}
+.drill-num:hover{background:rgba(14,116,144,.16);box-shadow:0 0 0 2px rgba(14,116,144,.18)}
+.drill-num:focus-visible{outline:2px solid #0e7490;outline-offset:1px}
+body.drill-lock{overflow:hidden}
+#drill-overlay{
+  position:fixed;inset:0;z-index:1200;display:none;
+  align-items:center;justify-content:center;padding:28px 18px;
+  background:rgba(12,24,41,.52);backdrop-filter:blur(3px);
+}
+#drill-overlay.open{display:flex}
+.drill-box{
+  background:#FAFAF5;border-radius:16px;width:100%;max-width:1420px;max-height:100%;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 28px 70px rgba(0,0,0,.42);
+  animation:drillIn .22s cubic-bezier(.22,1,.36,1);
+}
+@keyframes drillIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.drill-head{
+  display:flex;align-items:flex-start;gap:14px;padding:14px 18px;
+  background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff;flex-shrink:0;
+}
+.drill-title{font-size:1.02rem;font-weight:800;letter-spacing:.01em}
+.drill-sub{font-size:.76rem;opacity:.94;margin-top:3px;line-height:1.5}
+.drill-x{
+  margin-left:auto;flex-shrink:0;background:rgba(255,255,255,.16);border:none;color:#fff;
+  width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:.9rem;line-height:1;
+  transition:background .15s;
+}
+.drill-x:hover{background:rgba(255,255,255,.34)}
+.drill-note{
+  padding:8px 18px;font-size:.76rem;line-height:1.55;color:#334155;flex-shrink:0;
+  background:#eef6fb;border-bottom:1px solid rgba(2,6,23,.08);
+}
+.drill-scroll{flex:1;min-height:0;overflow:auto;margin:0}
+.drill-foot{
+  padding:9px 18px;font-size:.72rem;line-height:1.55;color:#64748b;flex-shrink:0;
+  background:#f1f5f9;border-top:1px solid rgba(2,6,23,.08);
+}
+@media(max-width:700px){
+  #drill-overlay{padding:0}
+  .drill-box{max-width:none;border-radius:0;max-height:100%}
+  .drill-title{font-size:.92rem}
+}
 </style>
 </head>
 <body>
 
-<!-- LOGIN SCREEN -->
+<!-- CỔNG MẬT KHẨU — màn đầu tiên, hiện ngay khi mở trang -->
+<div id="gate-screen">
+  <div class="gate-card">
+    <div class="gate-logo">
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none"><circle cx="19" cy="19" r="19" fill="rgba(255,255,255,.12)"/><path d="M10 27 L19 11 L28 27 Z" fill="none" stroke="#90caf9" stroke-width="2.2" stroke-linejoin="round"/><circle cx="19" cy="20" r="3.5" fill="#90caf9"/></svg>
+    </div>
+    <div class="gate-brand">PTISOS · Quảng Ninh</div>
+    <h2 class="gate-title">Nhập mật khẩu truy cập</h2>
+    <p class="gate-sub">Báo cáo tiến trình bồi thường xe cơ giới — KV 013</p>
+    <form id="gate-form" autocomplete="off">
+      <div class="gate-field">
+        <label for="gate-pass">Mật khẩu</label>
+        <div class="gate-input-wrap">
+          <svg class="gate-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+          <input id="gate-pass" type="password" placeholder="Nhập mật khẩu được cấp" autocomplete="current-password" autofocus/>
+          <button type="button" class="gate-eye" onclick="gateTogglePass()" title="Hiện/ẩn mật khẩu">
+            <svg id="gate-eye-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+          </button>
+        </div>
+      </div>
+      <p id="gate-err" class="gate-err"></p>
+      <button type="submit" class="btn-gate" id="gate-btn">Vào xem báo cáo</button>
+    </form>
+    <p class="gate-foot">Tài liệu nội bộ · PTISOS Văn phòng Miền Bắc — Phòng Khu vực Quảng Ninh</p>
+  </div>
+</div>
+
 <!-- UPLOAD SCREEN -->
 <div id="upload-screen" style="display:none">
   <div class="logo-badge">PTISOS · Văn phòng Miền Bắc · Quảng Ninh</div>
@@ -1139,7 +1269,7 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 </div>
 
 <!-- LOADING -->
-<div id="loading-screen" style="display:flex;flex-direction:column">
+<div id="loading-screen" style="display:none;flex-direction:column">
   <div class="spinner"></div>
   <p>Đang phân tích dữ liệu…</p>
 </div>
@@ -1206,6 +1336,10 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
   </footer>
 
   <!-- TRỢ LÝ ẢO GĐV — popup tra cứu quy trình PTI (bộ tri thức: assets/tro-ly-gdv-kb.js) -->
+<!-- Hộp chi tiết hồ sơ khi bấm số trong bảng tổng hợp GĐV (openGdvDrill).
+     Đặt TRONG #dashboard để MutationObserver của claimLinkInit() tự bọc số HSBT thành liên kết. -->
+<div id="drill-overlay"></div>
+
   <button type="button" id="tl-fab" class="tl-fab" onclick="tlToggle()" aria-controls="tl-panel" aria-expanded="false" title="Trợ lý giám định — quy trình PTI">
     <span class="tl-fab-ico" aria-hidden="true"><svg class="tl-bot" viewBox="0 0 64 64"><use href="#tl-bot-art"/></svg></span><span class="tl-fab-txt">Trợ lý GĐV</span>
   </button>
@@ -1279,7 +1413,7 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
    Gói data/Dulieu.enc cùng ptiUnlock()/encPack()/encOpen() và hộp "Đóng gói dữ liệu"
    ở tab Tiện ích đã gỡ trong cùng lần sửa này — không còn chỗ nào đọc gói nữa. Muốn
    dựng lại thì lấy từ commit trước 04/12/2026, đừng viết lại bằng trí nhớ. */
-let PACK_TLBT=null, PACK_KENH=null;   // sheet phụ lấy từ file xlsx nạp ở máy → khỏi gọi mạng
+let PACK_TLBT=null, PACK_KENH=null, PACK_CC=null;   // sheet phụ lấy từ file xlsx nạp ở máy → khỏi gọi mạng
 
 const GDV_NAMES={
   TUNGHX:'Hoàng Xuân Tùng',TUYENLM:'Lương Minh Tuyến',
@@ -1521,10 +1655,104 @@ function refreshFromDrive(){
 (function purgeLegacyCache(){
   try{[LS_KEY,LS_FILE,LS_FDATE,'pti_gdrive_id'].forEach(k=>localStorage.removeItem(k));}catch(e){}
 })();
+/* ═══ CỔNG MẬT KHẨU TRUY CẬP TRANG (12/2026) ══════════════════════════════════
+   Mật khẩu KHÔNG nằm dạng chữ trong file này. Chỉ lưu 3 hằng công khai được:
+     GATE_SALT  — muối ngẫu nhiên 16 byte (base64)
+     GATE_HASH  — PBKDF2-SHA256(mật khẩu, muối, GATE_ITER) → 32 byte (base64)
+     GATE_ITER  — số vòng PBKDF2
+   Nhập đúng mật khẩu → dẫn xuất lại ra đúng 32 byte đó → mở trang. Từ GATE_HASH
+   không tính ngược ra mật khẩu; muốn dò thì phải thử từng mật khẩu, mỗi lần thử
+   tốn 1,2 triệu vòng PBKDF2 (~150ms trên máy đang dùng).
+
+   ⚠⚠ ĐÂY LÀ CỔNG Ở GIAO DIỆN, KHÔNG PHẢI BẢO MẬT DỮ LIỆU — người dùng đã chốt mức
+   này (12/2026) sau khi được nêu rõ đánh đổi. Hai lỗ hổng CÒN NGUYÊN, đừng mô tả
+   trang này là "đã bảo mật":
+     1. Bản CSV "Xuất bản lên web" của Google Sheet là CÔNG KHAI. GDRIVE_PUB_ID và
+        GDRIVE_FILE_ID nằm dạng chữ ngay trong file này → ai mở xem mã nguồn cũng
+        tải được toàn bộ hồ sơ kèm cột "Tên chủ xe", không cần mật khẩu.
+     2. Việc kiểm tra chạy TRONG TRÌNH DUYỆT → gõ 1 dòng Console là bỏ qua được.
+   Muốn đóng dữ liệu lại thì phải bịt ở Google Sheet (Dừng xuất bản **VÀ** Quyền
+   truy cập chung = Bị hạn chế — hai thiết lập khác nhau), rồi đổi nguồn chạy thật
+   sang gói mã hoá. Sửa ở đoạn mã này không giải quyết được.
+
+   ⚠ Mật khẩu KHÔNG được ghi vào localStorage/sessionStorage. Chỉ ghi một cờ
+   "đã qua cổng trong tab này" (GATE_SS) để tải lại trang giữa phiên không phải
+   nhập lại — cờ đó là tiện dụng, không phải bảo mật (xem lỗ hổng 2 ở trên).
+   Đổi mật khẩu: chạy ở Console  await gateMakeHash('mật khẩu mới')  rồi dán 2 hằng
+   GATE_SALT/GATE_HASH mà nó in ra vào đây. */
+const GATE_SALT='hVt749jKMhGDF7O4xdl2tw==';
+const GATE_HASH='LRaqKVbEuABpIBG8GaygYmnCd8PInc0IJ4tmgSX/L08=';
+const GATE_ITER=1200000;
+const GATE_SS='pti_gate_ok';
+
+function _b64ToU8(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function _u8ToB64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+async function _gatePbkdf2(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(pass)),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits(
+    {name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},base,256));
+}
+// So sánh theo thời gian hằng — không thoát sớm ở byte đầu lệch
+function _gateEq(a,b){
+  if(a.length!==b.length)return false;
+  let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];
+  return d===0;
+}
+async function gateCheck(pass){
+  const got=await _gatePbkdf2(pass,_b64ToU8(GATE_SALT),GATE_ITER);
+  return _gateEq(got,_b64ToU8(GATE_HASH));
+}
+/* Tiện ích đổi mật khẩu — chạy ở Console: await gateMakeHash('mật khẩu mới') */
+async function gateMakeHash(pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const h=await _gatePbkdf2(pass,salt,GATE_ITER);
+  const out="const GATE_SALT='"+_u8ToB64(salt)+"';\nconst GATE_HASH='"+_u8ToB64(h)+"';";
+  console.log('Dán 2 dòng này vào index.html (thay 2 hằng cùng tên):\n'+out);
+  return out;
+}
+function gateTogglePass(){
+  const i=document.getElementById('gate-pass');
+  if(i)i.type=i.type==='password'?'text':'password';
+}
+function gateErr(msg){const e=document.getElementById('gate-err');if(e)e.textContent=msg||''}
+function gatePass(){
+  try{sessionStorage.setItem(GATE_SS,'1')}catch(e){}
+  loadFromGoogleDrive();
+}
+function gateInit(){
+  // Đã qua cổng trong tab này → vào thẳng, khỏi nhập lại khi tải lại trang
+  let ok=false;try{ok=sessionStorage.getItem(GATE_SS)==='1'}catch(e){}
+  if(ok){loadFromGoogleDrive();return;}
+  show('gate-screen');
+  const f=document.getElementById('gate-form'),btn=document.getElementById('gate-btn');
+  if(!f)return;
+  f.addEventListener('submit',async function(ev){
+    ev.preventDefault();
+    const inp=document.getElementById('gate-pass');
+    const v=inp?inp.value:'';
+    if(!v){gateErr('Chưa nhập mật khẩu.');if(inp)inp.focus();return;}
+    if(!(window.crypto&&crypto.subtle)){
+      gateErr('Trình duyệt này không có Web Crypto — hãy mở bằng Chrome hoặc Edge bản mới (và qua https).');
+      return;
+    }
+    gateErr('');
+    if(btn){btn.disabled=true;btn.textContent='⏳ Đang kiểm tra…';}
+    try{
+      const okp=await gateCheck(v);
+      if(okp){gatePass();return;}
+      gateErr('❌ Mật khẩu không đúng. Kiểm tra lại hoa/thường và các ký tự đặc biệt.');
+    }catch(err){
+      gateErr('Lỗi kiểm tra mật khẩu: '+((err&&err.message)||err));
+    }
+    if(btn){btn.disabled=false;btn.textContent='Vào xem báo cáo';}
+    if(inp){inp.value='';inp.focus();}
+  });
+  const inp=document.getElementById('gate-pass');if(inp)inp.focus();
+}
 /* Chờ DOMContentLoaded: show() gọi vcTheme(), mà #visit-counter nằm SAU thẻ <script> này
    nên gọi ngay lúc script chạy thì chưa có phần tử đó. */
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadFromGoogleDrive);
-else loadFromGoogleDrive();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gateInit);
+else gateInit();
 
 function loadFile(file){
   show('loading-screen');
@@ -1541,7 +1769,8 @@ function loadFile(file){
            doanh thu là bộ số riêng, không đổi theo file hồ sơ. */
         {const sd=extractSideSheets(wb);
          if(sd.tlbt)PACK_TLBT={tlbt:sd.tlbt,tlbtCols:sd.tlbtCols};
-         if(sd.kenh)PACK_KENH={kenh:sd.kenh};}
+         if(sd.kenh)PACK_KENH={kenh:sd.kenh};
+         if(sd.cc)PACK_CC={cc:sd.cc};}
         // ⚠ KHÔNG lưu RAW xuống localStorage: đó là toàn bộ hồ sơ kèm tên chủ xe,
         // nằm lại trên ổ đĩa của mọi máy từng mở trang. Bản cũ ghi mà không đọc lại.
         renderAll();show('dashboard');
@@ -1555,7 +1784,7 @@ function loadFile(file){
 }
 
 function show(id){
-  ['upload-screen','loading-screen','dashboard'].forEach(s=>{
+  ['gate-screen','upload-screen','loading-screen','dashboard'].forEach(s=>{
     const el=document.getElementById(s);
     el.style.display='none';
   });
@@ -1626,6 +1855,8 @@ function parseDate(v){
   return null;
 }
 function fmtN(v){return new Intl.NumberFormat('vi-VN').format(Math.round(v))}
+// Thoát ký tự HTML — dùng cho mọi giá trị lấy từ sheet khi nối vào innerHTML
+function escH(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function fmtM(v){if(!v)return'–';if(v>=1e9)return(v/1e9).toFixed(1)+' tỷ';if(v>=1e6)return(v/1e6).toFixed(1)+' tr';return fmtN(v)+'đ'}
 function fmtDate(v){const d=parseDate(v);return d?d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}):'–'}
 function pct(a,b){return b>0?Math.round(a/b*1000)/10:0}
@@ -1814,6 +2045,236 @@ function loadTlbtSheet(){
       window.ptiTlbtCb({table:{cols:[],rows:aoa.map(r=>({c:(r||[]).map(v=>({v}))}))}});
     })
     .catch(e=>console.warn('[PTI] khong doc duoc sheet ty-le-bt:',(e&&e.message)||e));
+}
+
+/* ─── SHEET "Ton Callcenter" — DANH SÁCH HỒ SƠ TỒN CALLCENTER (12/2026) ───────
+   Sheet thứ 4 trong cùng file Google Sheet (gid 145178034). Mỗi dòng = 1 cuộc gọi
+   Callcenter đã tiếp nhận nhưng CHƯA mở hồ sơ bồi thường ("Hs call chờ xử lý").
+
+   MỤC ĐÍCH của bảng này KHÁC hẳn bảng hồ sơ tồn thường: nó nhắc GĐV phải **trình
+   HỦY** những xe đã nằm lâu trên danh sách call mà không mở được HSBT — đếm từ
+   **Ngày tiếp nhận**, quá 15 ngày là cảnh báo đỏ.
+
+   ⚠ Mốc đếm ngày là **hôm nay** (`_ccAsOf()`), KHÔNG dùng `dataAsOf(RAW)` như các
+   engine khác: đây là danh sách việc đang chờ làm, nên số ngày chờ phải tính tới lúc
+   mở trang. Mốc được in ngay trên tiêu đề bảng để người đọc thấy mình đang so với ngày nào.
+
+   ⚠ Đọc theo TÊN CỘT ở hàng header (CC_COL), không dùng chỉ số cột — hệ thống nguồn
+   có thể xuất thêm cột. Và đọc qua **CSV xuất bản**, không qua gviz: gviz đoán kiểu
+   cột rồi trả null cho ô lệch kiểu (cột "Số ID Call" là dãy 14 chữ số, cột "Ngày tiếp
+   nhận" là chữ "24/09/2026"). */
+const GDRIVE_CC_GID='145178034';
+const CC_SHEET_NAME='ton callcenter';       // tên sheet (đã lowercase) dùng khi nạp từ file xlsx
+let CC_DATA=null;                           // null = chưa tải xong · [] = tải xong, rỗng
+let CC_SRC='';                              // 'pub' | 'pack' — hiện ở chân bảng
+const CC_WARN_DAYS=15;                      // quá mốc này → cảnh báo đỏ (yêu cầu nghiệp vụ)
+const CC_NEAR_DAYS=11;                      // 11–15 ngày → cảnh báo vàng (sắp tới hạn)
+// Tên cột được chấp nhận — thêm biến thể mới vào đây, đừng sửa chỗ đọc
+const CC_COL={
+  stt:['STT'],
+  vung:['VÙNG','VUNG'],
+  phong:['MÃ PHÒNG BAN','MA PHONG BAN'],
+  idcall:['SỐ ID CALL','SO ID CALL','ID CALL'],
+  bienso:['BIỂN SỐ XE','BIEN SO XE','BIỂN SỐ'],
+  dvgoc:['MÃ ĐƠN VỊ GỐC','MA DON VI GOC'],
+  ngaytn:['NGÀY TIẾP NHẬN','NGAY TIEP NHAN'],
+  hsbt:['SỐ HSBT','SO HSBT'],
+  ngaymo:['NGÀY MỞ','NGAY MO'],
+  gdv:['MÃ GĐV','MA GDV','GĐV THỤ LÝ'],
+  tinhtrang:['TÌNH TRẠNG','TINH TRANG'],
+  phanloai:['PHÂN LOẠI','PHAN LOAI']
+};
+function _ccPick(rec,keys){
+  for(const k of keys){const v=rec[k];if(v!==undefined&&String(v).trim()!=='')return String(v).trim();}
+  return '';
+}
+/* Mảng-2-chiều (hàng đầu là header) → mảng object khoá viết HOA, giống hình dạng mà
+   _applyCCRecs chờ. Dùng cho CẢ 2 đường đọc (CSV xuất bản & sheet trong file xlsx). */
+function _ccAoaToRecs(aoa){
+  if(!aoa||!aoa.length)return[];
+  // Dò hàng header: hàng đầu tiên có chứa ô "STT" hoặc "Biển số xe" (sheet có thể có dòng tiêu đề phía trên)
+  let hi=0;
+  for(let i=0;i<Math.min(aoa.length,10);i++){
+    const up=(aoa[i]||[]).map(x=>String(x||'').trim().toUpperCase());
+    if(up.indexOf('STT')>=0||up.some(x=>CC_COL.bienso.indexOf(x)>=0)){hi=i;break;}
+  }
+  const hd=(aoa[hi]||[]).map(x=>String(x||'').trim().toUpperCase());
+  return aoa.slice(hi+1)
+    .map(r=>{const o={};hd.forEach((k,i)=>{if(k)o[k]=(r&&r[i]!==undefined)?r[i]:'';});return o;})
+    .filter(o=>Object.values(o).some(v=>String(v||'').trim()!==''));
+}
+function loadCallcenterSheet(){
+  // File xlsx nạp từ máy có kèm sheet "Ton Callcenter" → dùng luôn, khỏi gọi mạng
+  if(PACK_CC){
+    try{_applyCCRecs(PACK_CC.cc,'pack');}catch(e){console.error('[PTI] nap Ton Callcenter tu file xlsx:',e);}
+    return;
+  }
+  const url='https://docs.google.com/spreadsheets/d/e/'+GDRIVE_PUB_ID+'/pub'
+    +'?gid='+GDRIVE_CC_GID+'&single=true&output=csv&_='+Date.now();
+  fetch(url,{cache:'no-store'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(text=>{
+      if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+      if(/^\s*</.test(text))throw new Error('Không phải CSV (sheet chưa xuất bản lên web?)');
+      // raw:true — giữ "24/09/2026" nguyên chuỗi, không để SheetJS đổi thành ngày kiểu Mỹ
+      const wb=XLSX.read(text,{type:'string',raw:true});
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:true});
+      _applyCCRecs(_ccAoaToRecs(aoa),'pub');
+    })
+    .catch(e=>{
+      console.warn('[PTI] khong doc duoc sheet Ton Callcenter:',(e&&e.message)||e);
+      CC_DATA=[];CC_SRC='err';_refreshCCSection();
+    });
+}
+function _applyCCRecs(recs,src){
+  CC_SRC=src;
+  CC_DATA=(recs||[]).map(rec=>{
+    const ngaytn=_ccPick(rec,CC_COL.ngaytn);
+    const dt=parseDate(ngaytn);
+    return{
+      stt:_ccPick(rec,CC_COL.stt),
+      vung:_ccPick(rec,CC_COL.vung),
+      phong:_ccPick(rec,CC_COL.phong),
+      idcall:_ccPick(rec,CC_COL.idcall),
+      bienso:normPlateLabel(_ccPick(rec,CC_COL.bienso)),
+      dvgoc:_ccPick(rec,CC_COL.dvgoc),
+      ngaytnRaw:ngaytn,ngaytn:dt,
+      hsbt:_ccPick(rec,CC_COL.hsbt),
+      ngaymo:_ccPick(rec,CC_COL.ngaymo),
+      gdv:_ccPick(rec,CC_COL.gdv).toUpperCase(),
+      tinhtrang:_ccPick(rec,CC_COL.tinhtrang),
+      phanloai:_ccPick(rec,CC_COL.phanloai)
+    };
+  }).filter(d=>d.idcall||d.bienso||d.hsbt);
+  _refreshCCSection();
+}
+// Biển số trong sheet call ghi liền ("14K17055") — chèn dấu cho dễ đọc, giữ nguyên nếu đã có dấu
+function normPlateLabel(v){
+  const t=String(v||'').trim().toUpperCase();
+  const m=t.match(/^(\d{2})([A-Z]{1,2})(\d{4,5})$/);
+  if(!m)return t;
+  const d=m[3];
+  return m[1]+m[2]+'-'+(d.length===5?d.slice(0,3)+'.'+d.slice(3):d);
+}
+function _ccAsOf(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function ccWait(d){
+  if(!d.ngaytn)return null;
+  return Math.max(0,Math.round((_ccAsOf().getTime()-d.ngaytn.getTime())/864e5));
+}
+/* ── 3. DANH SÁCH HỒ SƠ TỒN CALLCENTER ───────────────────────────────────────
+   Thay cho bảng "Danh sách hồ sơ tồn — toàn bộ" cũ (12/2026, yêu cầu người dùng).
+   Bộ cột/khung/CSS giữ đúng như bảng cũ để tab không đổi diện mạo; bảng cũ nay
+   được dùng lại làm bảng chi tiết khi bấm số trong bảng tổng hợp GĐV (xem hsDrillTable). */
+function ccListSection(){
+  const asOf=_ccAsOf();
+  if(CC_DATA===null){
+    return''+
+    '<div class="gdv-report-wrap" id="cc-section" style="margin-bottom:20px">'+
+      '<div class="gdv-report-header" style="background:linear-gradient(135deg,#b91c1c,#f87171)">'+
+        '<div class="title">3. DANH SÁCH HỒ SƠ TỒN CALLCENTER</div>'+
+        '<div class="period">⏳ Đang tải sheet <b>Ton Callcenter</b> (gid '+GDRIVE_CC_GID+')…</div>'+
+      '</div>'+
+      '<div class="gdv-report-footer">Nguồn: sheet <b>Ton Callcenter</b> cùng file Google Sheet với dữ liệu hồ sơ.</div>'+
+    '</div>';
+  }
+  const list=CC_DATA.slice().sort(function(a,b){
+    const wa=ccWait(a),wb_=ccWait(b);
+    if(wa===null&&wb_===null)return 0;
+    if(wa===null)return 1;
+    if(wb_===null)return -1;
+    return wb_-wa;
+  });
+  const over=list.filter(d=>{const w=ccWait(d);return w!==null&&w>CC_WARN_DAYS});
+  const near=list.filter(d=>{const w=ccWait(d);return w!==null&&w>=CC_NEAR_DAYS&&w<=CC_WARN_DAYS});
+  const noDate=list.filter(d=>ccWait(d)===null);
+  // Dồn theo GĐV để câu nhắc "ai phải trình hủy mấy xe" đọc được ngay trên tiêu đề
+  const byG={};
+  over.forEach(d=>{const k=d.gdv||'(không rõ GĐV)';byG[k]=(byG[k]||0)+1});
+  const gTxt=Object.keys(byG).sort((a,b)=>byG[b]-byG[a])
+    .map(k=>'<b>'+k+'</b> '+byG[k]).join(' · ');
+
+  const tr=list.map(function(d,i){
+    const w=ccWait(d);
+    const over15=w!==null&&w>CC_WARN_DAYS;
+    const rowCls=over15?'crit-row':(w!==null&&w>=CC_NEAR_DAYS?'warn-row':'');
+    const wCls=over15?'hl-red':(w!==null&&w>=CC_NEAR_DAYS?'hl-amber':'');
+    const act=over15
+      ?'<span class="flag-chip flag-hi">Trình HỦY ngay</span>'
+      :(w!==null&&w>=CC_NEAR_DAYS?'<span class="flag-chip flag-md">Sắp tới hạn 15 ngày</span>'
+      :(w===null?'<span style="color:#94a3b8">–</span>':'<span class="flag-chip flag-lo">Còn trong hạn</span>'));
+    return'<tr class="'+rowCls+'">'+
+      '<td style="color:#64748b;font-size:.7rem">'+(i+1)+'</td>'+
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem">'+escH(d.gdv)+'</td>'+
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.68rem">'+escH(d.idcall)+'</td>'+
+      '<td style="font-weight:700">'+escH(d.bienso)+'</td>'+
+      '<td style="font-size:.72rem">'+(d.ngaytn?fmtDate(d.ngaytn):escH(d.ngaytnRaw)||'–')+'</td>'+
+      '<td class="'+wCls+'" style="font-weight:700">'+(w===null?'–':fmtN(w))+'</td>'+
+      '<td class="left">'+act+'</td>'+
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.7rem" title="'+escH(d.hsbt)+'">'+
+        (d.hsbt?escH(cutTxt(d.hsbt,22)):'<span style="color:#94a3b8">chưa mở HSBT</span>')+'</td>'+
+      '<td style="font-size:.72rem">'+(d.ngaymo?escH(d.ngaymo):'–')+'</td>'+
+      '<td style="font-size:.7rem">'+escH(d.dvgoc)+'</td>'+
+      '<td style="font-size:.7rem">'+(d.tinhtrang?escH(cutTxt(d.tinhtrang,18)):'–')+'</td>'+
+      '<td class="left" style="font-size:.7rem">'+escH(cutTxt(d.phanloai,26))+'</td>'+
+    '</tr>';
+  }).join('');
+
+  const srcTxt=CC_SRC==='pack'?'sheet <b>Ton Callcenter</b> trong file Dulieu.xlsx nạp từ máy'
+    :CC_SRC==='err'?'<b style="color:#b91c1c">chưa đọc được sheet Ton Callcenter</b>'
+    :'sheet <b>Ton Callcenter</b> (gid '+GDRIVE_CC_GID+') của Google Sheet';
+
+  return''+
+  '<div class="gdv-report-wrap" id="cc-section" style="margin-bottom:20px">'+
+    '<div class="gdv-report-header" style="background:linear-gradient(135deg,#b91c1c,#f87171)">'+
+      '<div class="title">3. DANH SÁCH HỒ SƠ TỒN CALLCENTER</div>'+
+      '<div class="period">Tính đến ngày <b>'+fmtDate(asOf)+'</b> &nbsp;·&nbsp; '+
+        'Tổng <b>'+fmtN(list.length)+'</b> hồ sơ call chờ xử lý &nbsp;·&nbsp; '+
+        '<b style="color:#fecaca">'+fmtN(over.length)+'</b> hồ sơ quá '+CC_WARN_DAYS+' ngày — PHẢI TRÌNH HỦY'+
+        (gTxt?' ('+gTxt+')':'')+
+        ' &nbsp;·&nbsp; <b>'+fmtN(near.length)+'</b> sắp tới hạn ('+CC_NEAR_DAYS+'–'+CC_WARN_DAYS+' ngày)'+
+        (noDate.length?' &nbsp;·&nbsp; <b>'+fmtN(noDate.length)+'</b> thiếu ngày tiếp nhận':'')+
+      '</div>'+
+    '</div>'+
+    '<div class="gdv-table-outer" style="max-height:600px;overflow-y:auto">'+
+      '<table class="gdv wide" style="min-width:1180px">'+
+        '<thead style="position:sticky;top:0;z-index:2"><tr>'+
+          '<th style="width:36px">#</th>'+
+          '<th class="lv2" style="width:86px">Mã GĐV</th>'+
+          '<th class="lv3" style="width:126px">Số ID Call</th>'+
+          '<th class="lv2" style="width:100px">Biển số xe</th>'+
+          '<th class="lv2" style="width:96px">Ngày tiếp nhận</th>'+
+          '<th class="lv2" style="width:84px" title="Số ngày kể từ Ngày tiếp nhận đến hôm nay">Số ngày<br/>chờ</th>'+
+          '<th class="lv2" style="min-width:150px;text-align:left">Việc phải làm</th>'+
+          '<th class="lv3" style="min-width:130px">Số HSBT</th>'+
+          '<th class="lv3" style="width:90px">Ngày mở</th>'+
+          '<th class="lv3" style="width:80px">Mã đơn vị gốc</th>'+
+          '<th class="lv3" style="min-width:110px">Tình trạng</th>'+
+          '<th class="lv3" style="min-width:150px;text-align:left">Phân loại</th>'+
+        '</tr></thead>'+
+        '<tbody>'+(tr||'<tr><td colspan="12" style="text-align:center;padding:20px;color:var(--green);font-weight:700">'+
+          (CC_SRC==='err'
+            ?'<span style="color:#b91c1c">⚠️ Chưa đọc được sheet Ton Callcenter — kiểm tra sheet đã xuất bản lên web chưa, hoặc nạp Dulieu.xlsx có sheet này từ máy.</span>'
+            :'✅ Không có hồ sơ call nào chờ xử lý')+'</td></tr>')+'</tbody>'+
+      '</table>'+
+    '</div>'+
+    '<div class="gdv-report-footer">'+
+      'Nguồn: '+srcTxt+' — danh sách cuộc gọi Callcenter đã tiếp nhận nhưng <b>chưa mở hồ sơ bồi thường</b>. '+
+      'Số ngày chờ đếm từ <b>Ngày tiếp nhận</b> đến <b>hôm nay</b> (không phải tới ngày xuất dữ liệu hồ sơ). '+
+      'Nền đỏ / chip <b>Trình HỦY ngay</b>: quá '+CC_WARN_DAYS+' ngày — GĐV phải trình hủy xe đó. '+
+      'Nền cam: '+CC_NEAR_DAYS+'–'+CC_WARN_DAYS+' ngày, còn kịp liên hệ khách trước khi tới hạn. '+
+      'Dòng thiếu Ngày tiếp nhận để trống cột ngày chờ — phải đối chiếu lại trên hệ thống, không suy đoán.'+
+    '</div>'+
+  '</div>';
+}
+/* Vẽ lại riêng khối này khi sheet tải xong (sau khi renderStages đã dựng tab) —
+   không gọi renderAll() để khỏi vẽ lại toàn bộ 12 biểu đồ. */
+function _refreshCCSection(){
+  const el=document.getElementById('cc-section');
+  if(!el)return;
+  const box=document.createElement('div');
+  box.innerHTML=ccListSection();
+  const neu=box.firstElementChild;
+  if(neu)el.replaceWith(neu);
 }
 
 /* ─── ĐỢT 3: DOANH THU & TLBT THEO KÊNH KHAI THÁC ────────────────────────────
@@ -2331,6 +2792,7 @@ function renderAll(){
   // Tải sheet TLBT + sheet doanh thu theo kênh song song (không block render chính)
   loadTlbtSheet();
   loadKenhSheet();
+  loadCallcenterSheet();   // sheet "Ton Callcenter" → bảng 3 tab Tiến độ & Hồ sơ tồn
 }
 
 /* ── Thanh tab trong topbar: tự co để 8 tab vừa đúng 1 hàng ───────────────────
@@ -2582,17 +3044,17 @@ function renderGdv(s){
     return`<tr class="${rowCls}">
       <td>${i+1}</td>
       <td class="left"><b style="font-family:'JetBrains Mono',monospace">${g.code}</b><br/><span style="font-size:.67rem;color:#64748b">${g.name}</span></td>
-      <td>${g.tonNamTruoc}</td>
-      <td>${g.hsps}</td>
-      <td><b>${g.tongCanGQ}</b></td>
-      <td class="hl-green">${g.daGQ}</td>
-      <td class="hl-green">${g.g30}</td>
-      <td style="color:#d97706">${g.g30_45}</td>
-      <td style="color:#ea580c">${g.g45_90}</td>
-      <td class="${g.qua90?'hl-red':''}">${g.qua90}</td>
-      <td>${g.tnds_ton}</td>
-      <td>${g.vcx_ton}</td>
-      <td><b>${g.tongTon}</b></td>
+      <td>${drillNum(g.code,'tonNamTruoc',g.tonNamTruoc)}</td>
+      <td>${drillNum(g.code,'hsps',g.hsps)}</td>
+      <td><b>${drillNum(g.code,'tongCanGQ',g.tongCanGQ)}</b></td>
+      <td class="hl-green">${drillNum(g.code,'daGQ',g.daGQ)}</td>
+      <td class="hl-green">${drillNum(g.code,'g30',g.g30)}</td>
+      <td style="color:#d97706">${drillNum(g.code,'g30_45',g.g30_45)}</td>
+      <td style="color:#ea580c">${drillNum(g.code,'g45_90',g.g45_90)}</td>
+      <td class="${g.qua90?'hl-red':''}">${drillNum(g.code,'qua90',g.qua90)}</td>
+      <td>${drillNum(g.code,'tnds_ton',g.tnds_ton)}</td>
+      <td>${drillNum(g.code,'vcx_ton',g.vcx_ton)}</td>
+      <td><b>${drillNum(g.code,'tongTon',g.tongTon)}</b></td>
       <td>${hspsTB.toFixed(1)}</td>
       <td class="pct ${tyO>30?'hl-amber':''}">${tyO.toFixed(2)}%</td>
       <td class="pct ${clsP}">${tyP.toFixed(2)}%</td>
@@ -2664,17 +3126,17 @@ function renderGdv(s){
           <tfoot>
             <tr>
               <td colspan="2" class="left"><b>Tổng cộng</b></td>
-              <td><b>${t_ntr}</b></td>
-              <td><b>${t_ps}</b></td>
-              <td><b>${t_cgq}</b></td>
-              <td class="hl-green"><b>${t_dgq}</b></td>
-              <td><b>${t_g30}</b></td>
-              <td><b>${t_g3045}</b></td>
-              <td><b>${t_g4590}</b></td>
-              <td class="${t_g90?'hl-red':''}"><b>${t_g90}</b></td>
-              <td><b>${t_tnds}</b></td>
-              <td><b>${t_vcx}</b></td>
-              <td><b>${t_ton}</b></td>
+              <td><b>${drillNum('*','tonNamTruoc',t_ntr)}</b></td>
+              <td><b>${drillNum('*','hsps',t_ps)}</b></td>
+              <td><b>${drillNum('*','tongCanGQ',t_cgq)}</b></td>
+              <td class="hl-green"><b>${drillNum('*','daGQ',t_dgq)}</b></td>
+              <td><b>${drillNum('*','g30',t_g30)}</b></td>
+              <td><b>${drillNum('*','g30_45',t_g3045)}</b></td>
+              <td><b>${drillNum('*','g45_90',t_g4590)}</b></td>
+              <td class="${t_g90?'hl-red':''}"><b>${drillNum('*','qua90',t_g90)}</b></td>
+              <td><b>${drillNum('*','tnds_ton',t_tnds)}</b></td>
+              <td><b>${drillNum('*','vcx_ton',t_vcx)}</b></td>
+              <td><b>${drillNum('*','tongTon',t_ton)}</b></td>
               <td>${t_hspsTB.toFixed(1)}</td>
               <td class="pct">${t_tyO.toFixed(2)}%</td>
               <td class="pct">${t_tyP.toFixed(2)}%</td>
@@ -2689,7 +3151,9 @@ function renderGdv(s){
         🟡 <b>Cấp độ 2</b>: 80% – 130% &nbsp;&nbsp;
         🔴 <b>Cấp độ 3</b>: &gt; 130%<br/>
         Công thức: HSPS TB tháng = HSPS ${curYear} ÷ tháng hiện tại &nbsp;·&nbsp;
-        Tồn &gt;45 ngày = (45≤Tồn&lt;90) + (Tồn&gt;90)
+        Tồn &gt;45 ngày = (45≤Tồn&lt;90) + (Tồn&gt;90)<br/>
+        👆 <b>Bấm vào con số</b> ở 11 cột từ <i>Tồn ${prevYear} chuyển sang</i> đến <i>Tổng số</i>
+        (kể cả hàng <i>Tổng cộng</i>) để xem <b>danh sách chi tiết</b> đúng những hồ sơ tạo ra con số đó.
       </div>
     </div>
 
@@ -3774,9 +4238,10 @@ function extractSideSheets(wb){
   if(!wb||!wb.SheetNames)return out;
   wb.SheetNames.forEach(nm=>{
     const low=String(nm).trim().toLowerCase();
-    if(low!=='ty-le-bt'&&low!=='doanhthukenh')return;
+    if(low!=='ty-le-bt'&&low!=='doanhthukenh'&&low!==CC_SHEET_NAME)return;
     const aoa=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false});
     if(low==='ty-le-bt'){out.tlbt=aoa;out.tlbtCols=(aoa[0]||[]).map(x=>String(x||''));}
+    else if(low===CC_SHEET_NAME){out.cc=_ccAoaToRecs(aoa);}
     else{
       const hd=(aoa[0]||[]).map(x=>String(x||'').trim().toUpperCase());
       out.kenh=aoa.slice(1).map(r=>{const o={};hd.forEach((k,i)=>{if(k)o[k]=r[i]===undefined?'':r[i];});return o;});
@@ -4448,7 +4913,7 @@ function renderStages(s){
     '</div>'+
   '</div>'+
 
-  tonListSection(s)+      // 3. danh sách hồ sơ tồn (gộp BC2 + BC3 + Top 50 đứng yên)
+  ccListSection()+        // 3. danh sách hồ sơ tồn CALLCENTER (sheet "Ton Callcenter")
   garageSection(s)+       // 4. gara (gộp BC1 doanh thu + BC4 chất lượng phối hợp)
   dataQualitySection(s);  // 5. chất lượng dữ liệu khai báo
 
@@ -4745,76 +5210,214 @@ function garageSection(s){
   '</div>';
 }
 
-/* ── GỘP BC2 + BC3 + Top 50 đứng yên: một danh sách hồ sơ tồn duy nhất ───────
-   Cũ: 3 bảng cùng liệt kê hồ sơ tồn, chỉ khác lát cắt ngày và số cột → trùng dòng,
-   phải mở 2 tab mới xem đủ. Nay 1 bảng đủ cột của cả 3, xếp theo số ngày tồn giảm dần. */
-function tonListSection(s){
-  const c=s.cycle;
-  const list=c.tonDetail.slice().sort(function(a,b){return b.ton-a.ton||(b.idle||0)-(a.idle||0)});
-  const n90=list.filter(function(d){return d.ton>=90}).length;
-  const n45=list.filter(function(d){return d.ton>45&&d.ton<90}).length;
-  const nd45=list.filter(function(d){return d.ton<=45}).length;
-  const bt90=list.filter(function(d){return d.ton>=90}).reduce(function(a,d){return a+d.bt},0);
+/* ── BẢNG CHI TIẾT HỒ SƠ (dùng chung) ────────────────────────────────────────
+   Nguyên là bảng "3. DANH SÁCH HỒ SƠ TỒN — TOÀN BỘ" ở tab Tiến độ & Hồ sơ tồn
+   (gộp từ BC2 + BC3 + Top 50 đứng yên). Từ 12/2026 bảng 3 của tab đó đã đổi sang
+   danh sách tồn Callcenter, còn bộ cột + khung của bảng này được dùng lại làm
+   **bảng chi tiết khi bấm vào các số trong bảng tổng hợp hồ sơ tồn theo GĐV**
+   (xem openGdvDrill). Giữ đủ bộ cột của BC2/BC3 theo đặc tả gốc trong CLAUDE.md:
+   GĐV · Số HSBT · Biển số · Mã NV · Tên gara · Mã check · Mã validate ·
+   Tiền ước/duyệt BT · Trạng thái hồ sơ · Số ngày tồn.
+
+   ⚠ Khác bảng cũ ở một điểm: danh sách truyền vào đây có thể chứa hồ sơ **đã giải
+   quyết** (ví dụ cột "Đã giải quyết" của bảng GĐV), lúc đó `ton` là null →
+   cột Số ngày tồn in "Đã GQ" chứ không tô màu cảnh báo. Đừng ép về 0. */
+
+// Mảng hồ sơ bất kỳ → mảng chi tiết cùng hình dạng với cycle.tonDetail
+function hsDetailList(rows){
+  const asOf=dataAsOf(RAW&&RAW.length?RAW:(rows||[]));
+  return (rows||[]).map(function(r){
+    const ls=lastStage(r);
+    return{
+      r:r,lab:ls.lab,lastDt:ls.dt,
+      idle:ls.dt?Math.max(0,Math.round((asOf.getTime()-ls.dt.getTime())/864e5)):null,
+      ton:parseTon(r['Số ngày tồn']),
+      bt:parseMoney(r['Tiền ước/duyệt BT']),
+      gdv:gdvKey(r),
+      hsbt:String(r['Số HSBT']||''),
+      bienso:String(r['Biển số xe']||''),
+      gara:String(r['Tên garage (thường gọi)']||r['Tên garage (ĐKKD)']||'').trim(),
+      tt:String(r['Trạng thái hồ sơ']||''),
+      ngayMo:parseDate(r['Ngày mở HSBT'])
+    };
+  });
+}
+
+/* ═══ DRILL-DOWN TỪ BẢNG "TỔNG HỢP HỒ SƠ TỒN THEO GIÁM ĐỊNH VIÊN" (12/2026) ═══
+   Bấm vào bất kỳ con số nào trong 11 cột ngay sau cột "Mã GĐV" → mở hộp chi tiết
+   liệt kê đúng những hồ sơ đã tạo ra con số đó, dựng bằng hsDetailTableHTML()
+   (cùng bộ cột với bảng "danh sách hồ sơ tồn" trước đây).
+
+   ⚠ ĐIỀU KIỆN LỌC PHẢI SAO Y computeStats() — lệch một dấu là số trong bảng và số
+   dòng trong hộp chi tiết không khớp nhau, và đó là lỗi người dùng phát hiện ngay.
+   Đã có test bất biến: mọi ô của mọi GĐV phải có số dòng = số in trong ô.
+
+   ⚠ Hai mốc năm (prevYearEnd / curYearStart) lấy từ ĐỒNG HỒ MÁY, đúng như
+   computeStats() — không lấy từ dữ liệu. Giữ nguyên cách tính để hai bên khớp. */
+const GDV_DRILL=(function(){
+  const ton=r=>parseTon(r['Số ngày tồn']);
+  const nv=(r,p)=>String(r['Mã nghiệp vụ']||'').startsWith(p);
+  const dMo=r=>parseDate(r['Ngày mở HSBT']);
+  return{
+    tonNamTruoc:{lab:y=>'Tồn '+(y-1)+' chuyển sang',
+      desc:y=>'Hồ sơ có <b>Ngày mở HSBT</b> từ 31/12/'+(y-1)+' trở về trước — tồn của năm trước chuyển sang năm '+y+'.',
+      f:(r,b)=>{const d=dMo(r);return!!d&&d<=b.prevYearEnd}},
+    hsps:{lab:y=>'HSPS '+y,
+      desc:y=>'Hồ sơ phát sinh trong năm '+y+' (<b>Ngày mở HSBT</b> từ 01/01/'+y+').',
+      f:(r,b)=>{const d=dMo(r);return!!d&&d>=b.curYearStart}},
+    tongCanGQ:{lab:y=>'Tổng số HS cần giải quyết '+y,
+      desc:y=>'Tồn '+(y-1)+' chuyển sang <b>+</b> hồ sơ phát sinh năm '+y+'.',
+      f:(r,b)=>{const d=dMo(r);return!!d&&(d<=b.prevYearEnd||d>=b.curYearStart)}},
+    daGQ:{lab:y=>'Đã giải quyết '+y,
+      desc:()=>'Hồ sơ có <b>Số ngày tồn = 0</b> — quy ước đã giải quyết của toàn bộ báo cáo (không đọc cột Trạng thái hồ sơ).',
+      f:r=>isResolved(r)},
+    g30:{lab:()=>'Tồn từ 0–30 ngày',
+      desc:()=>'Hồ sơ đang tồn có <b>Số ngày tồn ≤ 30</b>.',
+      f:r=>{const n=ton(r);return n!==null&&n<=30}},
+    g30_45:{lab:()=>'Tồn từ 30–45 ngày',
+      desc:()=>'Hồ sơ đang tồn có <b>30 &lt; Số ngày tồn ≤ 45</b>.',
+      f:r=>{const n=ton(r);return n!==null&&n>30&&n<=45}},
+    g45_90:{lab:()=>'Tồn 45 ≤ Tồn &lt; 90 ngày',
+      desc:()=>'Hồ sơ đang tồn có <b>45 &lt; Số ngày tồn &lt; 90</b> (không gồm đúng 90 ngày — xem quy ước ngưỡng).',
+      f:r=>{const n=ton(r);return n!==null&&n>45&&n<90}},
+    qua90:{lab:()=>'Tồn &gt; 90 ngày',
+      desc:()=>'Hồ sơ đang tồn có <b>Số ngày tồn ≥ 90</b> — ngưỡng cảnh báo, <b>bao gồm</b> đúng 90 ngày.',
+      f:r=>{const n=ton(r);return n!==null&&n>=90}},
+    tnds_ton:{lab:()=>'Tồn nghiệp vụ TNDS',
+      desc:()=>'Hồ sơ đang tồn có <b>Mã nghiệp vụ</b> bắt đầu bằng <b>XO.1</b> (TNDS).',
+      f:r=>ton(r)!==null&&nv(r,'XO.1')},
+    vcx_ton:{lab:()=>'Tồn nghiệp vụ VCX',
+      desc:()=>'Hồ sơ đang tồn có <b>Mã nghiệp vụ</b> bắt đầu bằng <b>XO.4</b> (VCX).',
+      f:r=>ton(r)!==null&&nv(r,'XO.4')},
+    tongTon:{lab:()=>'Tổng số hồ sơ đang tồn',
+      desc:()=>'Mọi hồ sơ có <b>Số ngày tồn &gt; 0</b> (ô trống / "-" / chữ không tính là tồn).',
+      f:r=>ton(r)!==null}
+  };
+})();
+
+// Ô số bấm được. v = 0 thì để nguyên chữ số, không tạo nút (bấm vào mở hộp rỗng là vô nghĩa).
+function drillNum(code,k,v){
+  if(!v)return String(v);
+  return'<button type="button" class="drill-num" data-dg="'+escH(code)+'" data-dk="'+k+'" '+
+    'title="Bấm để xem chi tiết '+v+' hồ sơ">'+v+'</button>';
+}
+
+function openGdvDrill(code,k){
+  const def=GDV_DRILL[k];
+  if(!def)return;
+  const y=new Date().getFullYear();
+  const b={prevYearEnd:new Date(y-1,11,31),curYearStart:new Date(y,0,1)};
+  const all=code==='*';
+  // '*' = hàng Tổng cộng: mọi GĐV có trong danh sách GDV_NAMES (đúng như gdvStats)
+  const base=RAW.filter(r=>all?(GDV_NAMES[gdvKey(r)]!==undefined):(gdvKey(r)===code));
+  const rows=base.filter(r=>def.f(r,b));
+  const list=hsDetailList(rows).sort(function(x,z){
+    if(x.ton===null&&z.ton===null)return (z.ngayMo?z.ngayMo.getTime():0)-(x.ngayMo?x.ngayMo.getTime():0);
+    if(x.ton===null)return 1;
+    if(z.ton===null)return -1;
+    return z.ton-x.ton||(z.idle||0)-(x.idle||0);
+  });
+  const who=all?'TOÀN PHÒNG (tất cả GĐV)':code+(GDV_NAMES[code]?' — '+GDV_NAMES[code]:'');
+  const n90=list.filter(d=>d.ton!==null&&d.ton>=90).length;
+  const nGQ=list.filter(d=>d.ton===null).length;
+  const bt=list.reduce((a,d)=>a+d.bt,0);
+
+  const ov=document.getElementById('drill-overlay');
+  if(!ov)return;
+  ov.innerHTML=
+    '<div class="drill-box" role="dialog" aria-modal="true" aria-label="Chi tiết hồ sơ">'+
+      '<div class="drill-head">'+
+        '<div>'+
+          '<div class="drill-title">'+def.lab(y)+'</div>'+
+          '<div class="drill-sub">'+escH(who)+' &nbsp;·&nbsp; <b>'+fmtN(list.length)+' hồ sơ</b>'+
+            ' &nbsp;·&nbsp; tiền ước/duyệt <b>'+fmtMBC(bt)+'</b>'+
+            (n90?' &nbsp;·&nbsp; <b>'+fmtN(n90)+'</b> hồ sơ tồn ≥90 ngày':'')+
+            (nGQ?' &nbsp;·&nbsp; <b>'+fmtN(nGQ)+'</b> hồ sơ đã giải quyết':'')+
+          '</div>'+
+        '</div>'+
+        '<button type="button" class="drill-x" onclick="closeGdvDrill()" title="Đóng (Esc)">✕</button>'+
+      '</div>'+
+      '<div class="drill-note">'+def.desc(y)+' Số dòng ở đây <b>bằng đúng</b> con số vừa bấm trong bảng tổng hợp.</div>'+
+      '<div class="drill-scroll gdv-table-outer">'+hsDetailTableHTML(list)+'</div>'+
+      '<div class="drill-foot">'+
+        'Nền đỏ: tồn ≥90 ngày &nbsp;·&nbsp; nền cam: tồn 46–89 ngày &nbsp;·&nbsp; '+
+        'cột <b>Đứng yên</b> tô đỏ khi ≥60 ngày, cam khi 30–59 ngày. '+
+        'Số HSBT là liên kết sang hệ thống BTXCG. Bấm ra ngoài hộp hoặc Esc để đóng.'+
+      '</div>'+
+    '</div>';
+  ov.classList.add('open');
+  document.body.classList.add('drill-lock');
+  const x=ov.querySelector('.drill-x');if(x)x.focus();
+}
+function closeGdvDrill(){
+  const ov=document.getElementById('drill-overlay');
+  if(!ov)return;
+  ov.classList.remove('open');
+  ov.innerHTML='';
+  document.body.classList.remove('drill-lock');
+}
+/* Một listener uỷ quyền trên document — bảng GĐV được dựng lại bằng innerHTML mỗi lần
+   renderAll() nên không gắn onclick vào từng ô (và không nhúng dữ liệu vào onclick). */
+document.addEventListener('click',function(e){
+  const b=e.target.closest&&e.target.closest('.drill-num');
+  if(b){e.preventDefault();openGdvDrill(b.getAttribute('data-dg'),b.getAttribute('data-dk'));return;}
+  const ov=document.getElementById('drill-overlay');
+  if(ov&&ov.classList.contains('open')&&e.target===ov)closeGdvDrill();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    const ov=document.getElementById('drill-overlay');
+    if(ov&&ov.classList.contains('open')){e.stopPropagation();closeGdvDrill();}
+  }
+});
+
+// Bảng chi tiết (thead + tbody), không kèm khung tiêu đề — gọi từ hộp drill-down
+function hsDetailTableHTML(list){
   const tr=list.map(function(d,i){
-    const cls=d.ton>=180?'hl-red':d.ton>=120?'hl-amber':d.ton>=90?'hl-amber':'';
-    const rowCls=d.ton>=90?'crit-row':d.ton>45?'warn-row':'';
+    const t=d.ton;
+    const cls=t===null?'':t>=180?'hl-red':t>=90?'hl-amber':'';
+    const rowCls=t===null?'':t>=90?'crit-row':t>45?'warn-row':'';
     const idleCls=(d.idle!==null&&d.idle>=60)?'hl-red':(d.idle!==null&&d.idle>=30)?'hl-amber':'';
     const r=d.r;
     return'<tr class="'+rowCls+'">'+
       '<td style="color:#64748b;font-size:.7rem">'+(i+1)+'</td>'+
-      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem">'+(d.gdv||'')+'</td>'+
-      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.7rem" title="'+d.hsbt+'">'+cutTxt(d.hsbt,22)+'</td>'+
-      '<td style="font-weight:700">'+d.bienso+'</td>'+
-      '<td style="font-size:.7rem">'+String(r['Mã nghiệp vụ']||'')+'</td>'+
-      '<td class="left" title="'+d.gara+'">'+cutTxt(d.gara,18)+'</td>'+
-      '<td class="left"><b>'+d.lab+'</b></td>'+
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.72rem">'+escH(d.gdv)+'</td>'+
+      '<td style="font-family:\'JetBrains Mono\',monospace;font-size:.7rem" title="'+escH(d.hsbt)+'">'+escH(cutTxt(d.hsbt,22))+'</td>'+
+      '<td style="font-weight:700">'+escH(d.bienso)+'</td>'+
+      '<td style="font-size:.7rem">'+escH(r['Mã nghiệp vụ']||'')+'</td>'+
+      '<td style="font-size:.72rem">'+(d.ngayMo?fmtDate(d.ngayMo):'–')+'</td>'+
+      '<td class="left" title="'+escH(d.gara)+'">'+escH(cutTxt(d.gara,18))+'</td>'+
+      '<td class="left"><b>'+escH(d.lab)+'</b></td>'+
       '<td style="font-size:.72rem">'+(d.lastDt?fmtDate(d.lastDt):'–')+'</td>'+
       '<td class="'+idleCls+'"><b>'+(d.idle===null?'–':fmtN(d.idle))+'</b></td>'+
-      '<td class="'+cls+'" style="font-weight:700">'+fmtN(d.ton)+'</td>'+
+      '<td class="'+cls+'" style="font-weight:700">'+(t===null?'<span style="color:#047857">Đã GQ</span>':fmtN(t))+'</td>'+
       '<td class="num">'+fmtMBC(d.bt)+'</td>'+
-      '<td style="font-size:.68rem;color:#64748b">'+String(r['Mã check']||'')+'</td>'+
-      '<td style="font-size:.68rem;color:#64748b">'+String(r['Mã validate']||'')+'</td>'+
-      '<td style="font-size:.7rem">'+cutTxt(d.tt,20)+'</td>'+
+      '<td style="font-size:.68rem;color:#64748b">'+escH(r['Mã check']||'')+'</td>'+
+      '<td style="font-size:.68rem;color:#64748b">'+escH(r['Mã validate']||'')+'</td>'+
+      '<td style="font-size:.7rem">'+escH(cutTxt(d.tt,20))+'</td>'+
     '</tr>';
   }).join('');
   return''+
-  '<div class="gdv-report-wrap" style="margin-bottom:20px">'+
-    '<div class="gdv-report-header" style="background:linear-gradient(135deg,#b91c1c,#f87171)">'+
-      '<div class="title">3. DANH SÁCH HỒ SƠ TỒN — TOÀN BỘ, XẾP THEO SỐ NGÀY TỒN</div>'+
-      '<div class="period">Tổng <b>'+fmtN(list.length)+' hồ sơ tồn</b> &nbsp;·&nbsp; '+
-        '<b>'+fmtN(n90)+'</b> hồ sơ ≥90 ngày ('+fmtMBC(bt90)+') &nbsp;·&nbsp; '+
-        '<b>'+fmtN(n45)+'</b> hồ sơ 46–89 ngày &nbsp;·&nbsp; '+
-        '<b>'+fmtN(nd45)+'</b> hồ sơ ≤45 ngày</div>'+
-    '</div>'+
-    '<div class="gdv-table-outer" style="max-height:600px;overflow-y:auto">'+
-      '<table class="gdv wide" style="min-width:1260px">'+
-        '<thead style="position:sticky;top:0;z-index:2"><tr>'+
-          '<th style="width:36px">#</th>'+
-          '<th class="lv2" style="width:86px">GĐV</th>'+
-          '<th class="lv2" style="min-width:140px">Số HSBT</th>'+
-          '<th class="lv2" style="width:92px">Biển số xe</th>'+
-          '<th class="lv3" style="width:80px">Mã NV</th>'+
-          '<th class="lv3" style="min-width:120px;text-align:left">Tên gara</th>'+
-          '<th class="lv2" style="min-width:134px;text-align:left">Bước dừng cuối</th>'+
-          '<th class="lv3" style="width:92px">Ngày mốc cuối</th>'+
-          '<th class="lv2" style="width:80px" title="Số ngày kể từ mốc quy trình sau cùng — hồ sơ nằm im bao lâu rồi">Đứng yên<br/>(ngày)</th>'+
-          '<th class="lv2" style="width:76px">Số ngày<br/>tồn</th>'+
-          '<th class="lv2" style="width:110px">Tiền ước/duyệt</th>'+
-          '<th class="lv3" style="width:86px">Mã check</th>'+
-          '<th class="lv3" style="width:92px">Mã validate</th>'+
-          '<th class="lv3" style="min-width:110px">Trạng thái HS</th>'+
-        '</tr></thead>'+
-        '<tbody>'+(tr||'<tr><td colspan="14" style="text-align:center;padding:20px;color:var(--green);font-weight:700">✅ Không có hồ sơ tồn</td></tr>')+'</tbody>'+
-      '</table>'+
-    '</div>'+
-    '<div class="gdv-report-footer">'+
-      'Gộp từ 3 bảng cũ (tồn ≥90 ngày · tồn 46–89 ngày · Top 50 đứng yên lâu nhất) — trước đây 3 bảng này '+
-      'liệt kê trùng nhau nhiều dòng và nằm ở 2 tab khác nhau. '+
-      'Nền đỏ: tồn ≥90 ngày &nbsp;·&nbsp; nền cam: tồn 46–89 ngày. '+
-      'Cột <b>Đứng yên</b> tô đỏ khi ≥60 ngày, cam khi 30–59 ngày — hồ sơ tồn ít ngày nhưng đứng yên lâu '+
-      'vẫn cần đốc ngay, đừng chờ tới ngưỡng 90 ngày.'+
-    '</div>'+
-  '</div>';
+  '<table class="gdv wide" style="min-width:1330px">'+
+    '<thead style="position:sticky;top:0;z-index:2"><tr>'+
+      '<th style="width:36px">#</th>'+
+      '<th class="lv2" style="width:86px">GĐV</th>'+
+      '<th class="lv2" style="min-width:140px">Số HSBT</th>'+
+      '<th class="lv2" style="width:92px">Biển số xe</th>'+
+      '<th class="lv3" style="width:80px">Mã NV</th>'+
+      '<th class="lv3" style="width:92px">Ngày mở HSBT</th>'+
+      '<th class="lv3" style="min-width:120px;text-align:left">Tên gara</th>'+
+      '<th class="lv2" style="min-width:134px;text-align:left">Bước dừng cuối</th>'+
+      '<th class="lv3" style="width:92px">Ngày mốc cuối</th>'+
+      '<th class="lv2" style="width:80px" title="Số ngày kể từ mốc quy trình sau cùng — hồ sơ nằm im bao lâu rồi">Đứng yên<br/>(ngày)</th>'+
+      '<th class="lv2" style="width:76px">Số ngày<br/>tồn</th>'+
+      '<th class="lv2" style="width:110px">Tiền ước/duyệt</th>'+
+      '<th class="lv3" style="width:86px">Mã check</th>'+
+      '<th class="lv3" style="width:92px">Mã validate</th>'+
+      '<th class="lv3" style="min-width:110px">Trạng thái HS</th>'+
+    '</tr></thead>'+
+    '<tbody>'+(tr||'<tr><td colspan="15" style="text-align:center;padding:20px;color:#64748b;font-weight:700">Không có hồ sơ nào trong nhóm này</td></tr>')+'</tbody>'+
+  '</table>';
 }
 
 /* ═════════════════════════════════════════════════════════════════════════════

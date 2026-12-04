@@ -97,7 +97,7 @@ Cột quan trọng:
 |-----|----|-------|
 | **Tổng quan** | `tab-dashboard` | Tab mặc định. Pane chứa **2 khối con**: `#pane-overview` (KPI · bảng + chart TLBT theo nghiệp vụ · **Doanh thu & TLBT theo kênh khai thác** (Đợt 3) · **Dòng chảy hồ sơ theo tháng** · Infographic theo địa bàn) và `#dash-dyn` (**Phân tích đa chiều** 8 tiêu chí — chính là "Dashboard động" cũ). Giữ id `tab-dashboard` để toàn bộ CSS/JS của phần đa chiều không phải sửa. `renderOverview(s)` ghi vào `#pane-overview`, `renderDashboard(s)` ghi vào `#dash-dyn` |
 | **Theo GĐV** | `tab-gdv` | **Bảng "TỔNG HỢP HỒ SƠ TỒN THEO GIÁM ĐỊNH VIÊN (NV XO)" giữ nguyên 100%** (4 hàng header, 18 cột) + **Thẻ điểm chu kỳ GĐV** (đã gộp thêm 3 cột giảm trừ) + bảng HS phát sinh theo tháng + 1 biểu đồ chu kỳ |
-| **Tiến độ & Hồ sơ tồn** | `tab-tiendo` | 1. Thời gian TB từng chặng (12 chặng) · 2. Hồ sơ tồn đang nghẽn ở bước nào · 3. **Danh sách hồ sơ tồn** (gộp BC2 + BC3 + Top 50 đứng yên) · 4. **Gara/Showroom** (gộp BC1 doanh thu + BC4 chất lượng phối hợp) · 5. Chất lượng dữ liệu khai báo |
+| **Tiến độ & Hồ sơ tồn** | `tab-tiendo` | 1. Thời gian TB từng chặng (12 chặng) · 2. Hồ sơ tồn đang nghẽn ở bước nào · 3. **Danh sách hồ sơ tồn CALLCENTER** (sheet `Ton Callcenter` — 12/2026 thay cho bảng tồn toàn bộ cũ) · 4. **Gara/Showroom** (gộp BC1 doanh thu + BC4 chất lượng phối hợp) · 5. Chất lượng dữ liệu khai báo |
 | **Kiểm soát rủi ro** | `tab-ruiro` | 1. Giảm trừ theo lý do · 2. Tổng hợp dấu hiệu cần rà soát · 3. DS hồ sơ cần rà soát (top 100) · 4. DS hồ sơ có giảm trừ (top 60) · 5. Tần suất tổn thất theo xe · 6. Khách hàng ≥5 hồ sơ · 7. Công nợ · 8. Hồ sơ tạm ứng. ⚠️ Mục 2–3 chỉ nêu **dấu hiệu cần rà soát**, không kết luận trục lợi — `.note-box` đầu tab **không được bỏ** |
 | **Đề xuất cải tiến CLDV** | `tab-cldv` | 4 **nhóm giải pháp** (11/2026 đổi nhãn "Trục" → "Nhóm giải pháp" cho dễ hiểu): Chất lượng dịch vụ · Hiệu quả & Năng suất · Quan hệ khách hàng · **Liên thông số liệu** (`cldvActionSection(s)`) đặt ngay trước khối Kết luận; hàm `renderCLDV(s)` |
 | Tra cứu tiến trình | `tab-search` | **Không có nút tab** (11/2026) — vào từ menu thả xuống (`openSearchTab()`). Nội dung giữ nguyên: tra theo Biển kiểm soát / Số HSBT + lọc gara, GĐV, trạng thái; nút 📥 Tải Excel |
@@ -279,6 +279,56 @@ Các hàm `*Section(s)` **trả về chuỗi HTML** để hàm render của tab 
 Dòng chảy: 10 tháng đủ dữ liệu, PS 1.978 / duyệt BT 2.034 = **102,8%**, tồn lũy kế cuối kỳ 166 (đỉnh 290 ở T2/2026). Gara: **74/138 gara có ≥5 HS**, trong đó **27 gara** có dấu hiệu chậm, giữ **5,23 tỷ** tiền ước/duyệt; chậm báo giá nặng nhất là Garage Hoàng Anh Đông Triều (trung vị 47 ngày, 132 HS) và Garage Minh Tân Auto (50 ngày); chậm quyết toán: Garage auto Tiến Đạt 18 ngày, Vinfast Hạ Long 17, Ford Quảng Ninh 16,5. Tần suất: 416 xe ≥2 vụ (962 HS / 8,14 tỷ), 102 xe ≥3, 23 xe ≥4; 39 khách hàng ≥5 HS. Công nợ: 10 HS / 40 tr; tạm ứng 3 HS / 135 tr (từ 24/11/2026 cả 3 bị bộ lọc BA>0 & BK=0 loại khỏi bảng 8, còn **0 HS**); cứu hộ 19 HS / 60 tr. Chất lượng dữ liệu: **93,8/100**.
 
 > **Thanh tab**: giai đoạn 8 nút phải nâng mốc xuống hàng lên 1400px; **từ khi gom còn 5 nút (11/2026) đã trả về 1150px**. Đo thật với 5 nút: 1878px và 1378px không cần co (khoảng hở tiêu đề↔tab 557px / 57px) · 1228px `tt-c1+c2` · ≤1150px topbar wrap. Mọi bề ngang `overflowX = 0`, không phải dùng `tt-scroll`.
+
+## Bảng 3 tab Tiến độ — DANH SÁCH HỒ SƠ TỒN CALLCENTER (sheet `Ton Callcenter`, 12/2026)
+
+**Thay hẳn** bảng "3. DANH SÁCH HỒ SƠ TỒN — TOÀN BỘ, XẾP THEO SỐ NGÀY TỒN" (yêu cầu người dùng 04/12/2026). Hàm `ccListSection()` dựng HTML, `renderStages` nối vào đúng vị trí cũ.
+
+| Thành phần | Vai trò |
+|---|---|
+| `GDRIVE_CC_GID='145178034'` | Sheet **Ton Callcenter** — sheet **thứ 4** cùng file Google Sheet (`XCG05_HSBT` · `ty-le-bt` · `DoanhthuKenh` · `Ton Callcenter`) |
+| `CC_SHEET_NAME='ton callcenter'` | Tên sheet (lowercase) dùng khi nạp từ file `.xlsx` ở máy → `extractSideSheets` → `PACK_CC` |
+| `loadCallcenterSheet()` | `PACK_CC` có thì dùng luôn; không thì đọc **CSV xuất bản** `pub?gid=145178034`. Lỗi → `CC_DATA=[]`, `CC_SRC='err'` |
+| `_ccAoaToRecs(aoa)` | Dò hàng header (ô `STT` / `Biển số xe`) rồi đổi sang mảng object khoá viết HOA — **dùng chung cho cả 2 đường đọc** |
+| `CC_COL` | Danh sách **tên cột** được chấp nhận, đọc theo header **không theo chỉ số cột** |
+| `_applyCCRecs` · `_refreshCCSection()` | Nạp vào `CC_DATA` rồi vẽ lại **riêng khối này** (`el.replaceWith`), không gọi `renderAll()` để khỏi vẽ lại 12 biểu đồ |
+| `ccWait(d)` · `_ccAsOf()` | Số ngày chờ = từ **Ngày tiếp nhận** đến **hôm nay** |
+| `normPlateLabel(v)` | Sheet ghi biển số liền (`14K17055`) → chèn dấu (`14K-170.55`) cho dễ đọc |
+| `CC_WARN_DAYS=15` · `CC_NEAR_DAYS=11` | >15 ngày → nền đỏ + chip **"Trình HỦY ngay"** · 11–15 → nền cam **"Sắp tới hạn 15 ngày"** |
+
+**Mục đích nghiệp vụ** (khác hẳn bảng hồ sơ tồn thường): nhắc GĐV phải **trình HỦY** những xe đã nằm lâu trên danh sách Callcenter mà chưa mở được HSBT. Tiêu đề khối tự dồn theo GĐV: *"17 hồ sơ quá 15 ngày — PHẢI TRÌNH HỦY (HUONGNV 9 · TUYENLM 4 · DUYNT 2 · TUNGHX 2)"*.
+
+- Cột sheet: `STT` · `Vùng` · `Mã phòng ban` · `Số ID Call` · `Biển số xe` · `Mã đơn vị gốc` · `Ngày tiếp nhận` · `Số HSBT` · `Ngày mở` · `Mã GĐV` · `Tình trạng` · `Phân loại`. Hai cột `Số HSBT`/`Ngày mở` thường **rỗng** (chưa mở hồ sơ) → in "chưa mở HSBT".
+- ⚠️ **Mốc đếm ngày là HÔM NAY, không dùng `dataAsOf(RAW)`** như các engine khác — đây là danh sách việc đang chờ làm nên phải so với lúc mở trang. Mốc được in ngay trên tiêu đề ("Tính đến ngày 04/12/2026") để người đọc thấy mình đang so với ngày nào. Đừng "sửa cho nhất quán" với `dataAsOf`.
+- ⚠️ Đọc qua **CSV xuất bản**, không qua gviz: gviz đoán kiểu cột rồi trả `null` cho ô lệch kiểu — `Số ID Call` là dãy 14 chữ số, `Ngày tiếp nhận` là chữ `"24/09/2026"`. Cùng cái bẫy đã ghi ở mục Đợt 3.
+- Dòng thiếu `Ngày tiếp nhận` để trống cột ngày chờ (không suy đoán) và được đếm riêng ở tiêu đề.
+- Khối **vẫn hiện** khi chưa đọc được sheet (`CC_SRC==='err'`) kèm câu hướng dẫn — cố ý, để mục 3 không biến mất khỏi tab mà không rõ lý do. Đây là trạng thái gặp ở máy bị Trellix chặn Google: nạp `Dulieu.xlsx` **có kèm sheet `Ton Callcenter`** thì khối chạy lại bình thường.
+- Đo thật (04/12/2026, CSV xuất bản): **24 dòng**, 17 dòng quá 15 ngày (17 chip "Trình HỦY ngay"), 1 dòng sắp tới hạn, `CC_SRC='pub'`.
+
+## Drill-down bảng tổng hợp hồ sơ tồn theo GĐV (12/2026)
+
+Bấm vào con số ở **11 cột ngay sau cột "Mã GĐV"** của bảng *TỔNG HỢP HỒ SƠ TỒN THEO GIÁM ĐỊNH VIÊN (NV XO)* (tab **Theo GĐV**, `renderGdv`) → mở hộp liệt kê đúng những hồ sơ đã tạo ra con số đó.
+
+> Người dùng gọi bảng này là "bảng ở tab Tổng quan" — thực tế nó nằm ở tab **Theo GĐV** (`#tab-gdv`); chỉ có **một** bảng mang tên đó nên không có gì nhầm lẫn.
+
+| Thành phần | Vai trò |
+|---|---|
+| `GDV_DRILL` | 11 khoá, mỗi khoá có `lab(y)` (tiêu đề hộp), `desc(y)` (câu giải thích điều kiện lọc) và `f(r,b)` (vị từ lọc) |
+| `drillNum(code,k,v)` | Dựng `<button class="drill-num" data-dg data-dk>`. **`v===0` thì in chữ số trơ**, không tạo nút (mở hộp rỗng là vô nghĩa) |
+| `openGdvDrill(code,k)` · `closeGdvDrill()` | Dựng/xoá nội dung `#drill-overlay` |
+| `hsDetailList(rows)` | Mảng hồ sơ bất kỳ → mảng chi tiết cùng hình dạng `cycle.tonDetail` (dùng `lastStage` + `dataAsOf`) |
+| `hsDetailTableHTML(list)` | Bảng 15 cột — **nguyên là bảng "danh sách hồ sơ tồn" cũ**, giữ đủ bộ cột BC2/BC3 + thêm cột *Ngày mở HSBT* |
+| `#drill-overlay` | `position:fixed`, `z-index:1200` (trên topbar 100, trên popup Trợ lý 1000). Đặt **TRONG `#dashboard`**, sau `<footer>` |
+
+- 11 khoá theo đúng thứ tự cột: `tonNamTruoc` · `hsps` · `tongCanGQ` · `daGQ` · `g30` · `g30_45` · `g45_90` · `qua90` · `tnds_ton` · `vcx_ton` · `tongTon`.
+- **Hàng `Tổng cộng` (tfoot) cũng bấm được**, mang `data-dg="*"` → lọc mọi hồ sơ có GĐV nằm trong `GDV_NAMES` (đúng tập hợp mà `gdvStats` dùng).
+- ⚠️ **Điều kiện lọc PHẢI SAO Y `computeStats()`** — lệch một dấu là số in trong ô và số dòng trong hộp không khớp, người dùng phát hiện ngay. Hai mốc năm (`prevYearEnd`/`curYearStart`) lấy từ **đồng hồ máy**, đúng như `computeStats()`, không lấy từ dữ liệu. Có test bất biến: bấm hết mọi ô, số dòng phải bằng số in trong ô.
+- ⚠️ Danh sách truyền vào `hsDetailTableHTML` **có thể chứa hồ sơ đã giải quyết** (cột *Đã giải quyết*, *HSPS*, *Tổng cần GQ*) → `ton` là `null`, cột *Số ngày tồn* in **"Đã GQ"** màu xanh và **không** tô cảnh báo. Đừng ép về 0.
+- ⚠️ `.drill-num` là `<button>` **không phải `<a>`** (không có đường dẫn nào để đi tới; nút thì Tab tới được, Enter/Space bấm được) và màu chữ `inherit` — nếu đặt màu riêng sẽ phá các ô đã tô `hl-red`/`hl-amber` và màu inline của cột 30–45 / 45–90 ngày.
+- ⚠️ `body.drill-lock{overflow:hidden}` chỉ bật **trong lúc hộp mở**. CLAUDE.md có ghi "không thêm overflow cho body" vì phá `position:sticky` của topbar — lúc hộp mở topbar nằm sau lớp phủ nên không ảnh hưởng, và `closeGdvDrill()` gỡ class ngay. Đã đo: đóng xong `overflowX` về 0.
+- Một listener click + một listener keydown **uỷ quyền trên `document`** (bảng được dựng lại bằng `innerHTML` mỗi lần `renderAll()`, và không nhúng dữ liệu vào `onclick`). Đóng được bằng: nút ✕, bấm ra ngoài hộp, Esc.
+- Số HSBT trong hộp **tự thành liên kết** sang BTXCG vì `#drill-overlay` nằm trong `#dashboard` → MutationObserver của `claimLinkInit()` bọc giúp, không phải sửa gì thêm.
+- Đo thật (dữ liệu 03/12/2026 — 2.445 HS): **79 ô bấm được** (88 ô trừ 9 ô giá trị 0), **cả 79 ô đều khớp** số dòng; TUNGHX / *Tồn 2025 chuyển sang* = 36 dòng (36 liên kết HSBT); hàng Tổng cộng / *Tổng số* = 170 dòng. Hộp vừa khung ở 1600 / 1280 / 1100 / 780px và **full-bleed đúng 390×844** ở điện thoại, bảng cuộn **trong** hộp, `pageOverflowX = 0`, 0 lỗi JS.
 
 ## Engine Đợt 3 — doanh thu & TLBT theo kênh khai thác (11/2026)
 
@@ -535,11 +585,63 @@ Số bản ghi CSV **2.445 = 2.445** của dashboard. Tổng BT ước/duyệt *
 `overflowX = 0` và **0 lỗi JS** ở 1600/1280/1100/780px trên **cả 7 pane**. `localStorage`
 chỉ còn khoá Firebase của bộ đếm — **không** lưu dòng hồ sơ nào.
 
+## Cổng mật khẩu truy cập (`#gate-screen`, 12/2026)
+
+Mở trang là hiện **màn nhập mật khẩu** trước; nhập đúng mới chạy tiếp luồng tải dữ liệu
+(`loadFromGoogleDrive()`).
+
+| Hằng / hàm | Vai trò |
+|---|---|
+| `GATE_SALT` · `GATE_HASH` · `GATE_ITER` | Muối 16 byte · PBKDF2-SHA256 32 byte · **1.200.000 vòng**, cả hai dạng base64. **Mật khẩu không nằm dạng chữ trong mã nguồn** |
+| `gateCheck(pass)` | Dẫn xuất lại rồi so bằng `_gateEq` (so **toàn bộ byte**, không thoát sớm ở byte đầu lệch) |
+| `gateMakeHash(pass)` | **Đổi mật khẩu**: chạy ở Console `await gateMakeHash('mật khẩu mới')` → in ra 2 dòng `GATE_SALT`/`GATE_HASH` để dán vào `index.html` |
+| `gateInit()` | Gắn ở `DOMContentLoaded`. Có cờ phiên thì vào thẳng, không thì `show('gate-screen')` |
+| `GATE_SS='pti_gate_ok'` | Cờ **sessionStorage** "đã qua cổng trong tab này" → tải lại trang giữa phiên không phải nhập lại. **Mật khẩu không bao giờ được ghi vào storage** |
+
+> **Mật khẩu đang dùng do người dùng chọn (04/12/2026)**: `Pch&gdkvqn@013`. Không ghi nó vào
+> repo ngoài dòng này; đổi thì dùng `gateMakeHash()`.
+
+### ⚠️⚠️ Đây là cổng Ở GIAO DIỆN, KHÔNG phải bảo mật dữ liệu
+
+Người dùng đã chọn mức này (04/12/2026) **sau khi được nêu rõ đánh đổi** — đừng mô tả trang
+là "đã bảo mật", và đừng gỡ cổng đi vì "nó không bảo mật thật".
+
+- **Hai lỗ hổng còn nguyên**: (1) bản CSV *Xuất bản lên web* là **công khai**, mà
+  `GDRIVE_PUB_ID` + `GDRIVE_FILE_ID` nằm dạng chữ ngay trong `index.html` → ai mở xem mã
+  nguồn cũng tải được toàn bộ hồ sơ kèm cột `Tên chủ xe`, không cần mật khẩu; (2) việc kiểm
+  tra chạy **trong trình duyệt** → gõ một dòng Console là bỏ qua được (cờ `pti_gate_ok` cũng vậy).
+- **Muốn đóng dữ liệu lại thì phải bịt ở Google Sheet** (*Dừng xuất bản* **VÀ** *Quyền truy
+  cập chung = Bị hạn chế* — hai thiết lập khác nhau) rồi đổi nguồn chạy thật sang gói mã hoá;
+  sửa ở đoạn mã cổng không giải quyết được. Xem mục "Đánh đổi đã chốt".
+- Phương án **mã hoá luôn liên kết Sheet bằng mật khẩu** (ciphertext thay cho ID dạng chữ) đã
+  được nêu và người dùng **chọn không làm** — lý do: ID cũ vốn đã nằm trong lịch sử git công
+  khai nên muốn kín hẳn còn phải xuất bản lại Sheet để lấy ID mới.
+
+### Thay đổi kéo theo
+
+- `#loading-screen` **không còn `display:flex` sẵn** trong HTML — màn đầu nay là `#gate-screen`
+  (không có inline `display`, hiện mặc định). `show()` đã thêm `'gate-screen'` vào danh sách ẩn.
+- ⚠️ **Kiểm thử headless**: `#gate-screen` không có inline `display` nên `style.display===''`
+  **ngay từ lúc parse** — kịch bản chờ "màn cổng đã hiện" theo thuộc tính này sẽ gửi form
+  **trước khi `gateInit()` gắn listener submit** (listener gắn SAU `show('gate-screen')`), và
+  cú gửi đó mất hút khiến cả kịch bản treo. Hãy chờ `document.readyState==='complete'` **và**
+  `typeof gateCheck==='function'` rồi mới gửi.
+- ⚠️ **Đừng dùng `--virtual-time-budget`** để kiểm cổng này: nó tua mọi `setTimeout` nổ hết
+  trong tích tắc nên mọi vòng chờ hết hạn **trước khi** PBKDF2 (≈150–310ms thật) và `fetch`
+  CSV kịp xong. Phải điều khiển Chrome qua **CDP với thời gian thật**.
+- ⚠️ `crypto.subtle` chỉ có trong **secure context**: `https://`, hoặc `http://127.0.0.1`
+  (kiểm thử cục bộ chạy được), **không** có khi mở bằng `file://` → cổng báo "Trình duyệt này
+  không có Web Crypto". Trang chạy thật trên GitHub Pages (https) nên không gặp.
+- Đo thật (Chrome headless, CDP, 04/12/2026): màn cổng hiện `flex` và `#dashboard` ẩn · mật
+  khẩu sai → báo "❌ Mật khẩu không đúng", **vẫn ở màn cổng** · mật khẩu đúng → vào dashboard,
+  2.445 hồ sơ · `sessionStorage` **chỉ có** `pti_gate_ok`, **không chứa mật khẩu** · PBKDF2
+  1,2 triệu vòng mất **155ms** (sai) / **160ms** (đúng) · 0 lỗi JS.
+
 ## Màn chọn nguồn dữ liệu (`#upload-screen`) — chỉ hiện khi tải Drive lỗi
 
-**Không còn màn đăng nhập** (xoá 04/12/2026 — xem mục trên). Luồng mở trang:
-`#loading-screen` (hiện sẵn, khỏi nháy trắng) → tải CSV → `#dashboard`. Tải lỗi thì
-`_driveFail()` chuyển sang `#upload-screen` với 2 card song song:
+Luồng mở trang (12/2026): `#gate-screen` (nhập mật khẩu — xem mục "Cổng mật khẩu
+truy cập") → `#loading-screen` → tải CSV → `#dashboard`. Tải lỗi thì `_driveFail()`
+chuyển sang `#upload-screen` với 2 card song song:
 
 > ### 📜 Ghi chép lịch sử — 01/12 → 04/12/2026 đường Drive từng bị đóng hẳn
 >
@@ -596,6 +698,8 @@ Lý do: `pti_raw_v1` chứa **toàn bộ hồ sơ kèm tên chủ xe** dạng JS
 Hai key còn lại, đều **không chứa dữ liệu hồ sơ**:
 - Trợ lý GĐV: `pti_ai_log` (hội thoại, tối đa 40 tin), `pti_ai_gdv` (mã "GĐV của tôi") và `pti_ai_tts` (bật/tắt tự đọc thành tiếng).
 - Liên kết hồ sơ: `pti_claim_ids` — bảng tra `{số HSBT: Id}`, xem mục "Liên kết số HSBT".
+- Cổng mật khẩu: `pti_gate_ok` trong **sessionStorage** (không phải localStorage) — cờ "đã qua
+  cổng trong tab này", mất khi đóng tab. **Mật khẩu không được ghi vào storage.**
 
 Mở lại trang = **tự tải lại từ Google Drive**, không phải nhập gì — xem mục "Nguồn dữ liệu
 khi chạy thật". Không có mật khẩu, không có cờ đăng nhập nào.
@@ -808,11 +912,19 @@ Mỗi tab có màu gradient riêng, hiệu ứng nổi/nhấn kiểu nút 3D v�
 - `numStr(v)` — **chuẩn hoá chuỗi số, dùng trước mọi `parseFloat` đọc dữ liệu hồ sơ**: đọc được cả `1.234.567` lẫn `1,234,567`, và chỉ lấy **số đầu tiên** trong ô. Xem mục "ĐỊNH DẠNG SỐ" — sai chỗ này là tổng tiền lệch cả nghìn lần
 - `parseTon(v)` — parse số ngày tồn (qua `numStr`), trả về `null` nếu `n <= 0`
 - `parseMoney(v)` — parse số tiền (qua `numStr`), trả về `0` nếu không hợp lệ
-- `parseMoney(v)` — parse số tiền, trả về `0` nếu không hợp lệ
+- `escH(v)` — thoát ký tự HTML; **dùng cho mọi giá trị lấy từ sheet khi nối vào `innerHTML`**
+  (trước 12/2026 chỉ có 2 bản `esc` cục bộ trong 2 hàm)
+- `hsDetailList(rows)` / `hsDetailTableHTML(list)` — bảng chi tiết hồ sơ 15 cột dùng chung,
+  xem mục "Drill-down bảng tổng hợp hồ sơ tồn theo GĐV"
 
 ## Đặc tả 3 báo cáo gốc BC1 / BC2 / BC3 (nay đã gộp)
 
-> 11/2026: tab Báo cáo XO đã bỏ. **BC1 gộp với BC4 → `garageSection()`**, **BC2 + BC3 gộp với Top 50 đứng yên → `tonListSection()`**, cả hai nằm ở tab ⏱️ Tiến độ & Hồ sơ tồn. Phần dưới giữ lại vì là **đặc tả gốc của truy vấn và bộ cột** — khi sửa 2 hàm gộp phải bảo đảm vẫn đủ các cột và điều kiện lọc dưới đây.
+> 11/2026: tab Báo cáo XO đã bỏ. **BC1 gộp với BC4 → `garageSection()`**, **BC2 + BC3 gộp với Top 50 đứng yên → `tonListSection()`**, cả hai nằm ở tab ⏱️ Tiến độ & Hồ sơ tồn.
+>
+> **12/2026**: `tonListSection()` **không còn** — bảng 3 của tab đó đã đổi sang *Danh sách hồ sơ
+> tồn Callcenter*. Bộ cột của nó được giữ nguyên trong **`hsDetailTableHTML()`**, nay dùng làm
+> bảng chi tiết của hộp drill-down bảng GĐV. Sửa hàm đó vẫn phải bảo đảm đủ các cột và điều
+> kiện lọc dưới đây. Phần dưới giữ lại vì là **đặc tả gốc của truy vấn và bộ cột** — khi sửa 2 hàm gộp phải bảo đảm vẫn đủ các cột và điều kiện lọc dưới đây.
 
 ### BC1 — Thống kê Doanh thu SC các Gara/Showroom (PS năm hiện tại)
 

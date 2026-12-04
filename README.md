@@ -19,11 +19,17 @@ Dashboard HTML tương tác để tổng hợp và phân tích tiến trình gi�
 
 ## Cách sử dụng
 
-1. Mở file **`index.html`** bằng trình duyệt (Chrome / Edge / Firefox)
-2. Kéo thả hoặc nhấn **Chọn file Dulieu.xlsx** để tải dữ liệu
-3. Dashboard tự động tính toán và hiển thị toàn bộ báo cáo
+1. Mở [trang chạy thật](https://chinhnhpti013.github.io/baocaotuan/) bằng Chrome hoặc Edge
+2. **Nhập mật khẩu truy cập** (liên hệ Phòng Khu vực Quảng Ninh để được cấp)
+3. Dữ liệu tự tải từ Google Sheet — không phải chọn file
+4. Máy nào bị phần mềm bảo mật chặn liên kết Google thì bấm **📤 Tải file từ máy**
+   trên thanh trên cùng và chọn `Dulieu.xlsx`
 
-> File `Dulieu.xlsx` được xử lý hoàn toàn trong trình duyệt, không gửi lên bất kỳ server nào.
+> File `Dulieu.xlsx` nạp từ máy được xử lý hoàn toàn trong trình duyệt, không gửi lên server nào.
+>
+> ⚠️ Mật khẩu là **cổng ở giao diện**, không phải mã hoá dữ liệu: bản CSV xuất bản của Google
+> Sheet vẫn công khai. Muốn đóng dữ liệu lại thì phải tắt xuất bản **và** đặt quyền truy cập
+> Sheet về *Bị hạn chế*.
 
 ---
 
