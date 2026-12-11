@@ -51,17 +51,19 @@ node tools/morning/gui-zalo.js --only HUONGNV    # chỉ một người
   chia theo **ranh giới dòng** (không cắt ngang một hồ sơ), gắn nhãn `[1/2] còn tiếp…` và
   nhắc lại tiêu đề ở phần sau — trong nhóm 7 người, một tin mở đầu bằng `[2/2] 4) 14A-725.90…`
   thì không ai biết là hồ sơ của ai. Đã kiểm: ghép 2 phần lại đủ **53/53 dòng**, không mất dòng.
-- ⚠️⚠️ **Gửi vào nhóm: Zalo chưa mở tính năng** (đo 11/12/2026). Trang chính thức về nhóm chat
+- ✅ **Gửi vào nhóm CHẠY ĐƯỢC** (đo thật 11/12/2026) — mặc dù trang chính thức về nhóm chat vẫn
   ghi *"Tính năng đang trong giai đoạn thử nghiệm nội bộ, sẽ được ra mắt trong thời gian tới."*
-  Mục **"Mời Bot vào nhóm"** vì thế có thể chưa hiện trong Zalo Bot Creator — **không thêm được
-  bot vào nhóm là chuyện bình thường, không phải lỗi cấu hình**. Cho tới khi Zalo mở, dùng
-  **`ZALO_CHAT_IDS`** (gửi riêng 1-1, không phải Beta). Quy trình chính thức khi đã mở:
-  Bot Creator → chọn bot → *Mời Bot vào nhóm* → chia sẻ link vào nhóm → **trưởng nhóm** bấm
-  link → popup *Thêm Bot vào Nhóm* → *Xác nhận*. Trong nhóm bot chỉ **nhận** tin khi có
-  `@tên-bot` hoặc khi ai đó *Trả lời (Quote)* tin của bot — việc **gửi** không bị ảnh hưởng.
+  **Câu đó đã lỗi thời, đừng tin nó mà bỏ đường nhóm.** Cách lấy `chat_id` nhóm: thêm bot vào
+  nhóm → **nhắn một tin có `@tên-bot`** → chạy `zalo-chat-ids.js` **ngay**. Không cần mục
+  *Mời Bot vào nhóm* trong Bot Creator, cũng không cần là trưởng nhóm. `chat_id` của nhóm mở
+  đầu bằng **`zgr-`**. Trong nhóm bot chỉ **nhận** tin khi có `@tên-bot` hoặc khi ai đó
+  *Trả lời (Quote)* tin của bot — việc **gửi** không bị ảnh hưởng.
+- ⚠️ **`getUpdates` trả rỗng KHÔNG có nghĩa tính năng chưa mở** — chỉ nghĩa là không có update
+  đang chờ (bot chưa ở trong nhóm, chưa ai `@` nó, hoặc một lượt gọi khác đã tiêu thụ update).
+  Lần đo đầu cùng ngày tôi đã kết luận sai vì lý do này.
 - ⚠️ Mỗi lần gửi **tính vào hạn mức tin nhắn hàng tháng của bot**; Zalo không công bố con số.
-  Mỗi sáng hiện tốn ~8 tin cho đường nhóm. Script nghỉ 1,2 giây giữa 2 tin (rate limit không
-  được công bố — đừng dồn).
+  Mỗi sáng tốn **9 tin** cho đường nhóm (1 bảng tổng hợp + 7 bản GĐV, trong đó HUONGNV chia 2).
+  Script nghỉ 1,2 giây giữa 2 tin (rate limit không được công bố — đừng dồn).
 - ⚠️ `getUpdates` **không dùng được khi bot đã đặt webhook** → phải `deleteWebhook` trước.
 - ⚠️ Script **không in token và không in đầy đủ `chat_id`** ra log (chỉ 4 ký tự cuối): log
   Actions của repo công khai ai cũng đọc được.

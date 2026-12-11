@@ -917,33 +917,36 @@ Người dùng chốt: **gửi thẳng vào nhóm Zalo GĐV bằng Zalo Bot**, t
 - ⚠️ **Bot KHÔNG gửi được tới người/nhóm chưa từng tương tác với nó.** Phải: thêm bot vào nhóm
   rồi nhắn có `@tên-bot` (đường nhóm), hoặc từng GĐV nhắn cho bot (đường 1-1). Sau đó chạy
   `zalo-chat-ids.js` **ngay** — `getUpdates` chỉ trả tin chưa đọc.
-- ⚠️⚠️ **Gửi vào NHÓM: Zalo CHƯA MỞ tính năng này** (đo 11/12/2026). Trang chính thức
-  *Hướng dẫn sử dụng Zalo Bot tương tác với Nhóm Chat* ghi nguyên văn: *"Tính năng đang trong
-  giai đoạn thử nghiệm nội bộ, sẽ được ra mắt trong thời gian tới."* Vì vậy mục **"Mời Bot vào
-  nhóm"** có thể chưa hiện trong Zalo Bot Creator → **không thêm được bot vào nhóm**, và đó
-  **không phải lỗi cấu hình**. `getMe` trả `can_join_groups: true` nhưng đó chỉ là cờ của API,
-  không có nghĩa tính năng đã mở.
-  - Quy trình chính thức (khi Zalo mở): Zalo Bot Creator (mini app
-    `zalo.me/app/link/zapps/3082563950095582238/`) → chọn bot → mục **"Mời Bot vào nhóm"** →
-    chia sẻ link vào nhóm → **trưởng nhóm** bấm link → popup **"Thêm Bot vào Nhóm"** → *Xác nhận*.
-    **Phải là trưởng nhóm**, không phải thành viên thường. Không có đường thêm bot qua
-    *Thêm thành viên* như người dùng bình thường.
+- ✅ **Gửi vào NHÓM CHẠY ĐƯỢC — đã đo thật 11/12/2026.** Tài liệu chính thức *Hướng dẫn sử dụng
+  Zalo Bot tương tác với Nhóm Chat* vẫn ghi *"Tính năng đang trong giai đoạn thử nghiệm nội bộ,
+  sẽ được ra mắt trong thời gian tới."* — **câu đó đã lỗi thời**, đừng tin nó mà bỏ đường nhóm.
+  Thực tế: nhắn `@Bot Chinhnh …` trong nhóm *Nội bộ P. Giám định* → `getUpdates` trả đúng
+  `chat_type:"GROUP"`, và `sendMessage` tới `chat_id` đó trả `ok:true`.
+  - **`chat_id` của nhóm mở đầu bằng `zgr-`** (chat riêng thì không) — dấu hiệu nhận biết nhanh
+    khi đọc kết quả `zalo-chat-ids.js`.
+  - Cách lấy: thêm bot vào nhóm → **nhắn một tin có `@tên-bot`** → chạy `zalo-chat-ids.js` ngay.
+    Không cần mục "Mời Bot vào nhóm" trong Zalo Bot Creator, cũng **không cần là trưởng nhóm**.
   - Trong nhóm, bot **chỉ nhận** tin khi có `@tên-bot` **hoặc** khi ai đó *Trả lời (Quote)* một
     tin của bot. Điều này **không ảnh hưởng việc GỬI** — chỉ cần lấy `chat.id` của nhóm một lần.
+  - ⚠️ Lần đo **đầu** cùng ngày, nhắn trong nhóm **không sinh update nào** và tôi đã kết luận sớm
+    là "Zalo chưa mở". Nguyên nhân thật gần như chắc là **bot lúc đó chưa ở trong nhóm**, hoặc
+    `getUpdates` đã bị một lượt gọi khác tiêu thụ. **Bài học: đừng kết luận "tính năng chưa mở"
+    từ việc `getUpdates` trả rỗng** — rỗng chỉ có nghĩa là không có update đang chờ.
   - Tài liệu **không nói** `chat.id` của nhóm có bền theo thời gian hay không → sau khi lấy được,
     đừng coi là vĩnh viễn; gửi lỗi thì lấy lại bằng `zalo-chat-ids.js`.
-  - **Đường chạy được ngay là gửi riêng 1-1** (`ZALO_CHAT_IDS`), không phải Beta. Cũng hợp với
-    nội dung "mỗi GĐV một bản riêng": mỗi người chỉ thấy việc của mình.
+  - Đường **gửi riêng 1-1** (`ZALO_CHAT_IDS`) vẫn chạy và vẫn giữ: mỗi người chỉ thấy việc của
+    mình. Đặt cả 2 secret thì script gửi **cả hai đường**.
   - Nguồn: <https://docs.zaloplatforms.com/docs/BOT/best-practices/build-bot-interaction-with-group>
 - ⚠️ `getUpdates` **không dùng được khi bot đã đặt webhook** → `deleteWebhook` trước.
 - ⚠️ Mỗi tin **tính vào hạn mức tin nhắn hàng tháng của bot** (Zalo không công bố số).
-  Đường nhóm hiện tốn ~8 tin/sáng; script nghỉ **1,2s** giữa 2 tin vì rate limit không công bố.
+  Đường nhóm tốn **9 tin/sáng** (1 bảng tổng hợp + 7 bản, HUONGNV chia 2); script nghỉ **1,2s** giữa 2 tin vì rate limit không công bố.
 - ⚠️ **Không in token, không in đủ `chat_id`** ra log (chỉ 4 ký tự cuối) — log Actions của repo
   công khai ai cũng đọc được. Giữ nguyên tính chất này khi sửa.
 - Đo thật trên **API thật** (11/12/2026): `getMe` → `ok`, `can_join_groups:true`, chưa đặt webhook.
-  Gửi **thành công 1 tin 1-1** (bản CHINH05, 920 ký tự) → `message_id` trả về, tin hiện trong Zalo.
-  `getUpdates` bắt được **chỉ `chat_type:"PRIVATE"`**; nhắn trong nhóm *Nội bộ P. Giám định*
-  **không sinh update nào** — khớp với việc Zalo chưa mở tính năng nhóm.
+  Gửi **thành công 1 tin 1-1** (bản CHINH05, 920 ký tự) và **1 tin vào nhóm** (`chat_type:"GROUP"`,
+  id mở đầu `zgr-`) → cả hai trả `message_id`, tin hiện trong Zalo. Chạy thử chế độ nhóm với dữ
+  liệu thật: **9 tin** (1 bảng tổng hợp 532 ký tự + 7 bản GĐV, trong đó HUONGNV chia 1.850 + 617),
+  tin dài nhất **1.896 ký tự** — không tin nào vượt trần 2.000.
 - Đo thật trên **server giả lập**: **12 tin** gồm cả đường nhóm và 1-1, tin dài nhất **1.895 ký tự**,
   **0 tin vượt trần**; token sai → thử lại 3 lần rồi `exit 1` và **không lộ token trong log**.
 - ⚠️ `getUpdates` **tiêu thụ** update: lấy được rồi thì lần gọi sau không thấy lại. Lấy `chat_id`
