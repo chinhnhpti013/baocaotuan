@@ -38,12 +38,23 @@ bao-cao-tuan/
 │   └── Dulieu.xlsx     ← Dữ liệu nguồn ở máy (đã .gitignore), dùng để đóng gói
 ├── output/
 │   └── README.md
-├── tools/              ← Script Node kiểm thử bộ tri thức Trợ lý GĐV
+├── tools/              ← Script Node (không cần cài gói ngoài)
 │   ├── kb-env.js       ← Nạp KB + cắt engine khỏi index.html, chạy trong vm
 │   ├── check-kb.js     ← Toàn vẹn dữ liệu + không lộ email/SĐT
 │   ├── test-search.js  ← tlSearch trả đúng mục
 │   ├── compare-search.js ← So trước/sau khi sửa, phát hiện hồi quy
+│   ├── morning/        ← **Tóm tắt hồ sơ tồn mỗi sáng cho từng GĐV** (12/2026)
+│   │   ├── extract-core.js      ← Cắt hàm/hằng thuần khỏi index.html + assertCore()
+│   │   ├── fetch-sheet.js       ← Đọc CSV xuất bản + tách CSV tự viết
+│   │   ├── tomtat-ton-sang.js   ← Script chính, sinh 1 bản text/GĐV
+│   │   ├── gui-zalo.js          ← Gửi qua **Zalo Bot API** (tự chia tin ≤2000 ký tự)
+│   │   ├── zalo-chat-ids.js     ← Lấy chat_id bằng getUpdates (chỉ chạy ở máy)
+│   │   ├── out/        ← Kết quả, **đã .gitignore** (có số HSBT + biển số)
+│   │   └── README.md
 │   └── README.md
+├── .github/
+│   └── workflows/
+│       └── tomtat-ton-sang.yml  ← Cron 08:00 VN, T2–T6 (xem mục "Workflow tóm tắt sáng")
 ├── docs/
 │   ├── Quy_trinh.md    ← Đặc tả logic báo cáo
 │   ├── Quy_trinh.docx
@@ -840,6 +851,130 @@ tab Tra cứu và Trợ lý GĐV dựng sau cũng được bọc (tổng 2.465).
 `DetailClaim` đúng (`%2f` → `%2F`, tương đương theo chuẩn URL), `nested = 0` (không có link lồng),
 `renderAll()` lần 2 không nhân bản link. `overflowX = 0` ở 1600 / 1280 / 1100 / 780px và ở 390px
 (iframe), **0 lỗi JS** ở mọi bước.
+
+## Workflow "Tóm tắt hồ sơ tồn mỗi sáng" (GitHub Actions, 12/2026)
+
+Mỗi **08:00 giờ Việt Nam, thứ Hai → thứ Sáu**, GitHub Actions sinh **một bản tóm tắt hồ sơ
+tồn riêng cho từng GĐV**, dạng text thuần để **copy dán vào nhóm Zalo GĐV**. Người dùng chốt
+hướng này (11/12/2026): Zalo không có API gửi tự động nên workflow **chỉ dựng sẵn nội dung**,
+việc gửi vẫn do người dùng dán vào nhóm.
+
+| Thành phần | Vai trò |
+|---|---|
+| `.github/workflows/tomtat-ton-sang.yml` | `cron: '0 1 * * 1-5'` (01:00 UTC = 08:00 VN) + `workflow_dispatch`. `env.TZ=Asia/Ho_Chi_Minh`, `permissions: contents:read`, `concurrency` chống chạy trùng |
+| `tools/morning/extract-core.js` | **Cắt hàm/hằng THUẦN khỏi `index.html`** rồi chạy trong `vm`; `assertCore()` kiểm 20 ca |
+| `tools/morning/fetch-sheet.js` | Đọc CSV *Xuất bản lên web* (thử lại 3 lần, timeout 30s) + `parseCSV` tự viết + `aoaToRecords` dò hàng header |
+| `tools/morning/tomtat-ton-sang.js` | Script chính. Cờ `--out` · `--max` (số hồ sơ liệt kê mỗi phần, mặc định 10) · `--quiet` |
+| `STALE_DAYS = 3` | Sheet chậm hơn mốc này → **mỗi tin tự in dòng cảnh báo** "Google Sheet chưa được cập nhật N ngày" |
+| `cleanCell()` / `ERR_CELL` | Lọc ô lỗi công thức (`#ERROR!`, `#N/A`…) lọt qua CSV — cột tên gara có thật |
+| `tools/morning/gui-zalo.js` | Gửi qua **Zalo Bot API**; `splitForZalo()` chia tin, `--dry-run`, `--only <mã>` |
+| `tools/morning/zalo-chat-ids.js` | Gọi `getUpdates` rồi **duyệt đệ quy tìm mọi `chat.id`** — hình dạng phản hồi không được tài liệu hoá đủ |
+
+### ⚠️ Logic được CẮT từ index.html, không sao y
+
+Số trong tin nhắn phải khớp đúng số trên dashboard, nên `extract-core.js` cắt thẳng
+`numStr` · `parseTon` · `parseMoney` · `parseDate` · `gdvKey` · `isResolved` · `dayGap` ·
+`dataAsOf` · `lastStage` · `normPlateLabel` · `_ccPick` · `_ccAoaToRecs` và các hằng
+`GDV_NAMES` · `STAGE_FLOW` · `STAGE_NEXT` · `CC_COL` · `CC_WARN_DAYS` · `CC_NEAR_DAYS` ·
+`GDRIVE_PUB_ID` · `GDRIVE_GID` · `GDRIVE_CC_GID` ra khỏi `index.html`.
+
+- Cắt theo **tên hàm + cân bằng ngoặc** (bỏ qua chuỗi & chú thích), **không theo mốc dòng**
+  như `kb-env.js` — bền hơn khi file đổi.
+- `assertCore()` ném lỗi nếu quy ước lệch → **workflow đỏ và KHÔNG sinh tin nào**. Cố ý:
+  thà không có báo cáo còn hơn gửi báo cáo sai số cho 7 GĐV.
+- Đổi tên/đổi quy ước các hàm trên trong `index.html` thì **chạy `node tools/morning/extract-core.js`**
+  để biết ngay còn khớp hay không.
+
+### ⚠️ Kết quả KHÔNG commit vào repo
+
+`tools/morning/out/` nằm trong `.gitignore`. Bản tóm tắt chứa **số HSBT + biển số xe**, mà
+`baocaotuan` là repo **công khai** — commit vào là nằm lại trong lịch sử git vĩnh viễn.
+Đường lấy kết quả: tab **Actions** → lần chạy mới nhất → **Job Summary** (bảng tổng hợp + 7
+khối gập, bấm nút copy của khối mã rồi dán Zalo), hoặc **artifact** `tomtat-ton-<số>` (14 ngày).
+
+> Job Summary và artifact của repo công khai thì **ai cũng xem được**. Muốn kín hẳn thì chuyển
+> workflow sang một repo **riêng tư** (Pages của `baocaotuan` vẫn giữ nguyên), vì đặt chính
+> `baocaotuan` thành private sẽ **tắt GitHub Pages** (Pages từ repo private cần GitHub Pro).
+
+### Gửi qua Zalo Bot (11/12/2026)
+
+Người dùng chốt: **gửi thẳng vào nhóm Zalo GĐV bằng Zalo Bot**, thay cho việc dán tay.
+Đường dán tay (Job Summary) **vẫn giữ** làm dự phòng — bước gửi tự bỏ qua khi chưa có token.
+
+| | |
+|---|---|
+| Endpoint | `POST https://bot-api.zaloplatforms.com/bot<TOKEN>/sendMessage`, body `{chat_id, text}` |
+| Phản hồi | `{"ok":true,"result":{"message_id":"…","date":…}}` — script coi **thiếu `ok:true` là lỗi**, kể cả khi HTTP 200 |
+| Secrets | `ZALO_BOT_TOKEN` (bắt buộc) · `ZALO_GROUP_CHAT_ID` (nhóm) · `ZALO_CHAT_IDS` (gửi 1-1, `MÃ=chatid,…` hoặc JSON) · variable `ZALO_SEND_SUMMARY=1` |
+| Vị trí khai báo env | **cấp job**, không phải cấp step — `if: env.ZALO_BOT_TOKEN != ''` không đọc được `env` của chính step đó |
+| Tài liệu | <https://docs.zaloplatforms.com/docs/BOT/apis/sendMessage> · <https://docs.zaloplatforms.com/docs/BOT/create_bot> · <https://docs.zaloplatforms.com/docs/BOT/best-practices/build-bot-interaction-with-group> |
+| Bot đang dùng | `account_name` **bot.YixheIDK** · `display_name` **Bot Chinhnh** · `account_type` BASIC. ⚠️ **Token và mọi `chat_id` chỉ nằm trong GitHub Secrets** — không ghi vào repo, kể cả phần id đứng trước dấu `:` của token (nó là một nửa token) |
+
+- ⚠️ **`text` tối đa 2000 ký tự** — bản của HUONGNV đã ~2.420. `splitForZalo()` chia theo
+  **ranh giới dòng** (không cắt ngang một hồ sơ), gắn `[1/2] còn tiếp…` và **nhắc lại tiêu đề
+  ở phần sau** (trong nhóm 7 người, tin mở đầu bằng `[2/2] 4) 14A-725.90…` thì không rõ của ai).
+  Trần nội bộ đặt **1900** để còn chỗ cho nhãn. Đã kiểm ghép lại đủ **53/53 dòng**.
+- ⚠️ **Bot KHÔNG gửi được tới người/nhóm chưa từng tương tác với nó.** Phải: thêm bot vào nhóm
+  rồi nhắn có `@tên-bot` (đường nhóm), hoặc từng GĐV nhắn cho bot (đường 1-1). Sau đó chạy
+  `zalo-chat-ids.js` **ngay** — `getUpdates` chỉ trả tin chưa đọc.
+- ⚠️⚠️ **Gửi vào NHÓM: Zalo CHƯA MỞ tính năng này** (đo 11/12/2026). Trang chính thức
+  *Hướng dẫn sử dụng Zalo Bot tương tác với Nhóm Chat* ghi nguyên văn: *"Tính năng đang trong
+  giai đoạn thử nghiệm nội bộ, sẽ được ra mắt trong thời gian tới."* Vì vậy mục **"Mời Bot vào
+  nhóm"** có thể chưa hiện trong Zalo Bot Creator → **không thêm được bot vào nhóm**, và đó
+  **không phải lỗi cấu hình**. `getMe` trả `can_join_groups: true` nhưng đó chỉ là cờ của API,
+  không có nghĩa tính năng đã mở.
+  - Quy trình chính thức (khi Zalo mở): Zalo Bot Creator (mini app
+    `zalo.me/app/link/zapps/3082563950095582238/`) → chọn bot → mục **"Mời Bot vào nhóm"** →
+    chia sẻ link vào nhóm → **trưởng nhóm** bấm link → popup **"Thêm Bot vào Nhóm"** → *Xác nhận*.
+    **Phải là trưởng nhóm**, không phải thành viên thường. Không có đường thêm bot qua
+    *Thêm thành viên* như người dùng bình thường.
+  - Trong nhóm, bot **chỉ nhận** tin khi có `@tên-bot` **hoặc** khi ai đó *Trả lời (Quote)* một
+    tin của bot. Điều này **không ảnh hưởng việc GỬI** — chỉ cần lấy `chat.id` của nhóm một lần.
+  - Tài liệu **không nói** `chat.id` của nhóm có bền theo thời gian hay không → sau khi lấy được,
+    đừng coi là vĩnh viễn; gửi lỗi thì lấy lại bằng `zalo-chat-ids.js`.
+  - **Đường chạy được ngay là gửi riêng 1-1** (`ZALO_CHAT_IDS`), không phải Beta. Cũng hợp với
+    nội dung "mỗi GĐV một bản riêng": mỗi người chỉ thấy việc của mình.
+  - Nguồn: <https://docs.zaloplatforms.com/docs/BOT/best-practices/build-bot-interaction-with-group>
+- ⚠️ `getUpdates` **không dùng được khi bot đã đặt webhook** → `deleteWebhook` trước.
+- ⚠️ Mỗi tin **tính vào hạn mức tin nhắn hàng tháng của bot** (Zalo không công bố số).
+  Đường nhóm hiện tốn ~8 tin/sáng; script nghỉ **1,2s** giữa 2 tin vì rate limit không công bố.
+- ⚠️ **Không in token, không in đủ `chat_id`** ra log (chỉ 4 ký tự cuối) — log Actions của repo
+  công khai ai cũng đọc được. Giữ nguyên tính chất này khi sửa.
+- Đo thật trên **API thật** (11/12/2026): `getMe` → `ok`, `can_join_groups:true`, chưa đặt webhook.
+  Gửi **thành công 1 tin 1-1** (bản CHINH05, 920 ký tự) → `message_id` trả về, tin hiện trong Zalo.
+  `getUpdates` bắt được **chỉ `chat_type:"PRIVATE"`**; nhắn trong nhóm *Nội bộ P. Giám định*
+  **không sinh update nào** — khớp với việc Zalo chưa mở tính năng nhóm.
+- Đo thật trên **server giả lập**: **12 tin** gồm cả đường nhóm và 1-1, tin dài nhất **1.895 ký tự**,
+  **0 tin vượt trần**; token sai → thử lại 3 lần rồi `exit 1` và **không lộ token trong log**.
+- ⚠️ `getUpdates` **tiêu thụ** update: lấy được rồi thì lần gọi sau không thấy lại. Lấy `chat_id`
+  xong phải chép ngay; mất thì nhờ người đó nhắn bot một tin mới. Long-poll hết hạn trả
+  `{"ok":false,"error_code":408}` — **không phải lỗi**, chỉ là "chưa có tin nào".
+
+### Nội dung mỗi tin
+
+Số tồn + 4 dải ngày tồn (quy ước `≥90` giống dashboard) · **hồ sơ đang dừng ở bước nào** kèm
+việc phải làm tiếp từ `STAGE_NEXT` · danh sách **tồn ≥90 ngày** (không có thì lấy >45) kèm
+gara và tiền ước · hồ sơ **đứng yên >30 ngày không chuyển bước** · xe **Callcenter phải trình
+HỦY** quá 15 ngày. File `_NGOAI-DANH-SACH.txt` chỉ sinh khi có hồ sơ tồn mang mã GĐV ngoài
+`GDV_NAMES` (để tổng luôn khớp).
+
+- ⚠️ **Hai mốc thời gian khác nhau, đúng như dashboard**: hồ sơ tồn tính theo `dataAsOf(rows)`;
+  riêng mục Callcenter đếm theo **hôm nay** (danh sách việc đang chờ) — vì thế workflow phải
+  đặt `TZ`, nếu không "hôm nay" lệch sang ngày UTC.
+- ⚠️ Mất sheet `Ton Callcenter` **vẫn gửi được** (bỏ mục trình HỦY + ghi cảnh báo ở
+  `_TONG-HOP.txt`); mất sheet hồ sơ thì `exit 1` → GitHub gửi email báo job đỏ.
+- ⚠️ GitHub **tự tắt workflow theo lịch sau 60 ngày repo không hoạt động** → vào Actions bấm
+  *Enable workflow*. Cron của GitHub cũng **trễ 5–20 phút** khi tải cao, không phải lỗi cấu hình.
+
+### Đo thật (11/12/2026, chạy tay trên máy)
+
+CSV hồ sơ **1.712.685 byte · 2.445 hồ sơ**, sheet Callcenter **15 dòng**. Tồn toàn phòng
+**170 hồ sơ** — khớp số của hộp drill-down bảng GĐV. Theo GĐV (tồn · ≥90 · >45 · CC phải hủy):
+HUONGNV 59·5·17·0 · TUYENLM 32·3·5·0 · TUNGHX 31·1·2·1 · DUYNT 16·1·1·0 · SONTT 16·0·0·0 ·
+CHINH05 10·0·1·0 · VIETNT05 6·0·0·0. Job Summary ra **13.001 byte · 7 khối GĐV**.
+Sheet hồ sơ khi đó mới có số liệu đến **03/12** nên cả 7 tin đều in dòng cảnh báo lệch 8 ngày.
+Đã kiểm 3 nhánh lỗi: gid sai → `HTTP 400`, pub id sai → `HTTP 404`, mất riêng sheet Callcenter
+→ vẫn sinh đủ 7 bản.
 
 ## Thiết kế UI hiện tại (quan trọng — không thay đổi tuỳ tiện)
 

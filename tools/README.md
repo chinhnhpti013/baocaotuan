@@ -1,4 +1,12 @@
-# tools/ — Kiểm thử bộ tri thức Trợ lý GĐV
+# tools/ — Script Node của dự án
+
+Hai nhóm:
+
+- **`morning/`** — sinh bản tóm tắt hồ sơ tồn mỗi sáng cho từng GĐV (dán vào nhóm Zalo),
+  chạy tự động bằng GitHub Actions. Xem [`morning/README.md`](morning/README.md).
+- **3 script ở thư mục này** — kiểm thử bộ tri thức Trợ lý GĐV (phần dưới).
+
+## Kiểm thử bộ tri thức Trợ lý GĐV
 
 Ba script Node (không cần cài gói ngoài) để kiểm tra `assets/tro-ly-gdv-kb.js`
 sau mỗi lần thêm/sửa/gỡ mục. Chạy từ thư mục gốc dự án:

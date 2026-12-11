@@ -1,0 +1,123 @@
+# Tóm tắt hồ sơ tồn mỗi sáng — một bản riêng cho từng Giám định viên.
+# Kết quả KHÔNG được commit vào repo (repo này công khai, bản tóm tắt có số HSBT +
+# biển số xe): đọc trong Job Summary của lần chạy, hoặc tải artifact.
+name: Tóm tắt hồ sơ tồn mỗi sáng
+
+on:
+  schedule:
+    # 01:00 UTC = 08:00 giờ Việt Nam, thứ Hai → thứ Sáu.
+    # ⚠ GitHub chạy cron theo UTC và có thể trễ 5–20 phút khi hệ thống tải cao.
+    - cron: '0 1 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 'Số hồ sơ liệt kê mỗi phần trong tin nhắn'
+        required: false
+        default: '10'
+      dry_run:
+        description: 'Chỉ dựng nội dung, KHÔNG gửi Zalo'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tomtat-ton-sang
+  cancel-in-progress: false
+
+jobs:
+  tomtat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Mốc đếm ngày chờ của danh sách Callcenter là "hôm nay" — phải là hôm nay
+      # theo giờ Việt Nam, không phải theo UTC của runner.
+      TZ: Asia/Ho_Chi_Minh
+      # Zalo Bot. Khai báo ở CẤP JOB (không phải cấp step) để `if: env.…` đọc được.
+      # Thiếu ZALO_BOT_TOKEN thì bước gửi tự bỏ qua, workflow vẫn dựng nội dung.
+      ZALO_BOT_TOKEN: ${{ secrets.ZALO_BOT_TOKEN }}
+      ZALO_GROUP_CHAT_ID: ${{ secrets.ZALO_GROUP_CHAT_ID }}
+      ZALO_CHAT_IDS: ${{ secrets.ZALO_CHAT_IDS }}
+      ZALO_SEND_SUMMARY: ${{ vars.ZALO_SEND_SUMMARY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Chốt chặn: bản tóm tắt dùng lại quy ước tồn lấy trực tiếp từ index.html.
+      # index.html đổi cấu trúc → bước này đỏ, và KHÔNG có bản tóm tắt sai nào được gửi.
+      - name: Tự kiểm lớp trích logic từ index.html
+        run: node tools/morning/extract-core.js
+
+      - name: Dựng bản tóm tắt cho từng GĐV
+        run: node tools/morning/tomtat-ton-sang.js --quiet --max "${{ inputs.max || '10' }}"
+
+      # Gửi qua Zalo Bot API: POST /bot<token>/sendMessage, text tối đa 2000 ký tự
+      # (script tự chia tin dài). Bot chỉ gửi được tới chat ĐÃ có tương tác với nó.
+      - name: Gửi vào nhóm Zalo GĐV
+        id: zalo
+        if: env.ZALO_BOT_TOKEN != ''
+        run: node tools/morning/gui-zalo.js ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Ghi vào Job Summary để copy dán Zalo
+        if: always()
+        run: |
+          set -euo pipefail
+          OUT=tools/morning/out
+          if [ ! -d "$OUT" ]; then
+            echo "## ❌ Không dựng được bản tóm tắt" >> "$GITHUB_STEP_SUMMARY"
+            echo "Xem log bước trước. Nguyên nhân thường gặp: Google Sheet đã dừng xuất bản lên web." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          ZALO_OUTCOME='${{ steps.zalo.outcome }}'
+          case "$ZALO_OUTCOME" in
+            success) ZALO_LINE='✅ Đã gửi vào Zalo qua bot.' ;;
+            failure) ZALO_LINE='❌ Gửi Zalo lỗi — xem log bước "Gửi vào nhóm Zalo GĐV". Nội dung dưới đây vẫn dùng được để dán tay.' ;;
+            *)       ZALO_LINE='ℹ️ Chưa cấu hình `ZALO_BOT_TOKEN` nên chưa gửi Zalo — copy thủ công ở dưới.' ;;
+          esac
+          {
+            echo "## 📋 Hồ sơ tồn — sáng $(date '+%d/%m/%Y')"
+            echo
+            echo "$ZALO_LINE"
+            echo
+            echo "Mở từng khối dưới đây, bấm nút copy ở góc phải khối mã rồi dán vào Zalo cho đúng GĐV."
+            echo
+            echo '```'
+            cat "$OUT/_TONG-HOP.txt"
+            echo '```'
+            echo
+            for f in "$OUT"/*.txt; do
+              b=$(basename "$f" .txt)
+              case "$b" in _*) continue;; esac
+              echo "<details><summary><b>$b</b> — bấm để mở rồi copy</summary>"
+              echo
+              echo '```'
+              cat "$f"
+              echo '```'
+              echo
+              echo '</details>'
+              echo
+            done
+            if [ -f "$OUT/_NGOAI-DANH-SACH.txt" ]; then
+              echo "<details><summary>⚠️ Hồ sơ tồn có mã GĐV ngoài danh sách</summary>"
+              echo
+              echo '```'
+              cat "$OUT/_NGOAI-DANH-SACH.txt"
+              echo '```'
+              echo
+              echo '</details>'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lưu artifact (tải về nếu cần gửi lại)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tomtat-ton-${{ github.run_number }}
+          path: tools/morning/out/
+          retention-days: 14
+          if-no-files-found: warn

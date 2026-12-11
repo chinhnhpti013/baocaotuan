@@ -4,3 +4,5 @@
 .claude/
 docs/*.docx
 docs/Kho tri thức/
+# Bản tóm tắt hồ sơ tồn sinh ra mỗi sáng — có số HSBT + biển số, repo này công khai
+tools/morning/out/
