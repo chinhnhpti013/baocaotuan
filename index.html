@@ -148,19 +148,6 @@ body{font-family:'Be Vietnam Pro',sans-serif;background:linear-gradient(150deg,#
 }
 .btn-refresh:hover{background:rgba(66,133,244,.38)}
 .btn-refresh:disabled{opacity:.5;cursor:not-allowed}
-/* Nút "Tải file từ máy" trên topbar dashboard (12/2026, yêu cầu người dùng: Trellix chặn
-   link Google Drive nên file ở máy thành đường nạp chính — cần lối vào upload không phải
-   quay về màn chọn nguồn). Đặt TRONG .topbar-meta, cùng hàng badge ngày: thêm flex item
-   mới ở hàng ngoài của .topbar sẽ ăn chỗ của .tabs và ép fitTopTabs() co sớm hơn. */
-.btn-topload{
-  display:inline-flex;align-items:center;gap:5px;
-  background:rgba(21,101,192,.28);border:1px solid rgba(144,202,249,.45);
-  color:#cfe4ff;padding:3px 10px;border-radius:20px;margin-left:10px;
-  font-size:.72rem;font-weight:600;cursor:pointer;transition:all .15s;
-  font-family:'Be Vietnam Pro',sans-serif;white-space:nowrap;
-}
-.btn-topload:hover{background:rgba(21,101,192,.5);border-color:#90caf9;color:#fff}
-.btn-topload svg{width:13px;height:13px;flex:0 0 auto}
 
 /* Thanh tab đã nằm trong topbar nên content bắt đầu ngay bằng nội dung tab */
 .content{padding:16px 28px 24px;max-width:1400px;margin:0 auto}
@@ -1305,15 +1292,6 @@ body.drill-lock{overflow:hidden}
         <!-- #topbar-file giữ lại (ẩn) để _applyDriveRaw/handleFile vẫn ghi được, không hiển thị -->
         <span class="topbar-file" id="topbar-file"></span>
         <span id="file-date-badge"></span>
-        <!-- Lối vào upload ngay trên dashboard: nạp/đổi Dulieu.xlsx không phải xoá cache trình duyệt.
-             Input riêng (#file-input-top) vì #file-input nằm trong #upload-screen đang display:none. -->
-        <input type="file" id="file-input-top" accept=".xlsx,.xls" style="display:none"/>
-        <button class="btn-topload" id="btn-topload" type="button"
-                title="Chọn file Dulieu.xlsx từ máy tính để nạp lại báo cáo"
-                onclick="document.getElementById('file-input-top').click()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V3m0 9l-3-3m3 3l3-3"/></svg>
-          Tải file từ máy
-        </button>
       </div>
     </div>
     <!-- 5 nút tab (11/2026 — gom từ 8), tự co bằng fitTopTabs() để vừa đủ 1 hàng.
@@ -1494,10 +1472,6 @@ dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-ove
 dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])});
 document.getElementById('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0])});
-// Nút "Tải file từ máy" trên topbar dashboard — dùng input riêng, và xoá value sau khi đọc
-// để chọn lại ĐÚNG file vừa chọn vẫn kích hoạt 'change' (nạp lại sau khi sửa file ở máy).
-{const fit=document.getElementById('file-input-top');
- if(fit)fit.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f);});}
 
 // ─── GOOGLE DRIVE LOAD (JSONP qua gviz API) ──────────────────────────────────
 const GDRIVE_FILE_ID='1KqAQmNh9W-C8MsbWuYrywnNouGC4t2ISwRMa7oYH4_0';

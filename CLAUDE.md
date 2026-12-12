@@ -36,8 +36,9 @@ docs/Quy_trinh.md · bo-dem-truy-cap.md · ma-hoa-du-lieu.md (cơ chế đã g�
 `GDRIVE_PUB_ID` (`2PACX-…`) + 4 gid: `101924388` XCG05_HSBT · `2043055541` ty-le-bt ·
 `1569610723` DoanhthuKenh · `145178034` Ton Callcenter. Lỗi → dự phòng JSONP gviz → `_driveFail()`.
 
-**Dự phòng PHẢI GIỮ**: nạp `Dulieu.xlsx` từ máy (card ở màn chọn nguồn + nút **📤 Tải file từ máy**
-trên topbar). Máy cơ quan có Trellix **chặn liên kết Google** → đây là đường duy nhất ở đó.
+**Dự phòng PHẢI GIỮ**: nạp `Dulieu.xlsx` từ máy — **card ở màn chọn nguồn** (lối vào duy nhất từ
+12/12/2026; nút 📤 trên topbar đã gỡ theo yêu cầu người dùng để khỏi nhầm với khối tải lên Google
+Sheet ở tab Tiện ích). Máy cơ quan có Trellix **chặn liên kết Google** → đây là đường duy nhất ở đó.
 File xlsx tải cả Sheet thì `extractSideSheets()` lấy luôn 3 sheet phụ.
 
 ### Cột quan trọng
@@ -520,10 +521,10 @@ active `+2px`/`2px`.
   thì chữ **tràn đè lên thanh tab**. Thiếu chỗ thì để `fitTopTabs()` co thanh tab, **đừng co khối tiêu đề**.
 - Tiêu đề topbar: **"Báo cáo tuần - KV 013"**, 1.32rem/700, cách logo 12mm. Footer giữ
   **PTISOS - Văn phòng Miền Bắc - Phòng Khu vực Quảng Ninh**.
-- Nút **📤 Tải file từ máy** đặt **trong `.topbar-meta`** (không làm flex item mới ở hàng ngoài — sẽ ép
-  `fitTopTabs()` co sớm). Dùng **input riêng `#file-input-top`** (input kia nằm trong màn `display:none`),
-  và listener `change` phải **xoá `e.target.value`** trước khi gọi `loadFile` (nếu không, chọn lại
-  **đúng** file vừa chọn sẽ không kích hoạt `change` — đúng thao tác hay dùng nhất).
+- ⚠️ **Nút 📤 Tải file từ máy trên topbar đã gỡ hẳn 12/12/2026** (`.btn-topload` · `#btn-topload` ·
+  `#file-input-top` · listener `change` — xoá cả 3 chỗ) theo yêu cầu người dùng: dễ nhầm với khối
+  **⬆️ Tải dữ liệu lên Google Sheet** ở tab Tiện ích. Nạp file từ máy nay chỉ qua card ở màn chọn
+  nguồn. Mã cũ ở commit trước ngày này; cạm bẫy khi khôi phục ghi ở `docs/ghi-chep-ky-thuat.md`.
 - ⚠️ **Nút 🔄 Làm mới KHÔNG tồn tại trong DOM**; `#btn-refresh` chỉ còn là id được 5 chỗ JS tham chiếu
   (đều bọc `if(rb)`), `refreshFromDrive()` là **mã chết**. **Đừng viết hướng dẫn nhắc bấm nút này.**
 - **Thanh lọc chung đã xoá** (`getFiltered`, `buildGdvFilter`, CSS `.filter-bar`); `renderAll()` tính

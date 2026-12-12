@@ -590,8 +590,8 @@ nên `gviz/tq` cũng trả **200 · 3,2 MB**.
 ### Đường dự phòng: nạp `Dulieu.xlsx` từ máy — PHẢI GIỮ
 
 Máy cơ quan có phần mềm bảo mật (Trellix) **chặn liên kết Google**, ở đó file xlsx ở máy
-là đường nạp **duy nhất**. Hai lối vào: card "Tải file từ máy tính" ở màn chọn nguồn và
-nút **📤 Tải file từ máy** trên topbar dashboard. File xlsx tải cả Google Sheet về (đủ 3
+là đường nạp **duy nhất**. Lối vào: card "Tải file từ máy tính" ở màn chọn nguồn (nút 📤 trên
+topbar đã gỡ 12/12/2026 — xem mục topbar). File xlsx tải cả Google Sheet về (đủ 3
 sheet) thì `extractSideSheets()` lấy luôn `ty-le-bt`/`DoanhthuKenh` qua `PACK_TLBT`/
 `PACK_KENH`, khỏi gọi mạng.
 
@@ -1082,7 +1082,8 @@ Mỗi tab có màu gradient riêng, hiệu ứng nổi/nhấn kiểu nút 3D v�
 - ⚠️ `.topbar-center{flex:0 0 auto}` + `padding-right:16px`: tiêu đề `white-space:nowrap` mà cho co (`flex-shrink:1`) thì chữ **tràn đè lên thanh tab** (flex item vẫn vẽ phần vượt khung). Thiếu chỗ thì để `fitTopTabs()` co thanh tab, đừng co khối tiêu đề.
 - **Đã gỡ khỏi topbar**: pill số hồ sơ `#record-count` (và dòng gán nó trong `renderAll()`), nút "↩ Tải file khác" (`.btn-reset`), CSS `.topbar-right`/`.topbar-count`. **23/11/2026 dọn nốt mã chết**: hàm `resetApp()` và CSS `.btn-reset` đã xoá hẳn (không còn nút nào gọi tới).
 - ⚠️ **Nút 🔄 Làm mới KHÔNG tồn tại trong DOM** — `#btn-refresh` chỉ còn là id được 5 chỗ JS tham chiếu (`_driveFail`, `_applyDriveRaw`, `refreshFromDrive`), tất cả đã bọc `if(rb)` nên không lỗi; hàm `refreshFromDrive()` là **mã chết** (không nút nào gọi). Đừng viết tài liệu/hướng dẫn nhắc người dùng bấm nút này.
-- **Nút "📤 Tải file từ máy" trên topbar dashboard** (`.btn-topload` + `#btn-topload`, 12/2026 — người dùng yêu cầu vì **Trellix chặn link dữ liệu Google Drive** ở máy cơ quan nên file xlsx ở máy thành đường nạp chính): đặt **trong `.topbar-meta`**, ngay sau `#file-date-badge`. ⚠️ Không đặt thành flex item mới ở hàng ngoài của `.topbar` — item mới ở đó ăn chỗ của `.tabs` và ép `fitTopTabs()` co sớm hơn; nằm trong `.topbar-meta` thì chỉ nới khối `.topbar-center` (đã `flex:0 0 auto`) theo bề ngang 121px.
+- ⚠️ **Nút "📤 Tải file từ máy" trên topbar đã GỠ HẲN 12/12/2026** — người dùng yêu cầu vì dễ nhầm với khối **⬆️ Tải dữ liệu lên Google Sheet** ở tab Tiện ích (hai việc ngược chiều nhau: một bên nạp file vào dashboard, một bên đẩy 5 file kết xuất lên Sheet). Xoá 3 chỗ: CSS `.btn-topload`, khối HTML (`#file-input-top` + `#btn-topload`) trong `.topbar-meta`, listener `change` trong phần FILE LOAD. Nạp file từ máy nay chỉ còn card ở màn chọn nguồn. **Ghi chép bên dưới giữ lại để nếu khôi phục thì không dẫm lại cạm bẫy cũ.**
+- ~~**Nút "📤 Tải file từ máy" trên topbar dashboard**~~ (`.btn-topload` + `#btn-topload`, 12/2026 — người dùng yêu cầu vì **Trellix chặn link dữ liệu Google Drive** ở máy cơ quan nên file xlsx ở máy thành đường nạp chính): đặt **trong `.topbar-meta`**, ngay sau `#file-date-badge`. ⚠️ Không đặt thành flex item mới ở hàng ngoài của `.topbar` — item mới ở đó ăn chỗ của `.tabs` và ép `fitTopTabs()` co sớm hơn; nằm trong `.topbar-meta` thì chỉ nới khối `.topbar-center` (đã `flex:0 0 auto`) theo bề ngang 121px.
   - ⚠️ Dùng **input riêng `#file-input-top`**, không bấm nhờ `#file-input`: input kia nằm trong `#upload-screen` đang `display:none` khi dashboard hiện.
   - ⚠️ Listener `change` phải **xoá `e.target.value`** trước khi gọi `loadFile`, nếu không chọn lại **đúng** file vừa chọn sẽ không kích hoạt `change` — đúng thao tác hay dùng nhất: sửa `Dulieu.xlsx` ở máy rồi nạp lại cùng tên file.
   - Nút nằm trong `#dashboard` nên tự ẩn ở màn đăng nhập/chọn nguồn (đã đo `height = 0` khi `show('upload-screen')`), không cần JS bật/tắt.
