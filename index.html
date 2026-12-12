@@ -1081,6 +1081,20 @@ table.ig-hs tr:nth-child(even) td{background:var(--surface2)}
 .claim-count{font-size:.76rem;color:var(--text2)}
 .claim-count b{color:#047857}
 
+/* ── KHỐI TẢI DỮ LIỆU LÊN GOOGLE SHEET (tab Tiện ích) — dùng lại khung .claim-box ── */
+.gs-cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.gs-cfg input{flex:1 1 240px;min-width:150px;border:1px solid #cbd5e1;border-radius:8px;
+  padding:7px 10px;font-size:.76rem;font-family:inherit}
+.gs-tbl input[type=file]{font-size:.7rem;max-width:190px}
+.gs-tbl td,.gs-tbl th{vertical-align:middle}
+#gs-log{display:block;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:10px 12px;
+  font-size:.72rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;
+  max-height:240px;overflow:auto;margin:10px 0 0;font-family:ui-monospace,Consolas,monospace}
+#gs-log:empty{display:none}
+#gs-log .k{color:#86efac}
+#gs-log .w{color:#fcd34d}
+#gs-log .e{color:#fca5a5}
+
 /* ── CỔNG MẬT KHẨU (#gate-screen, 12/2026) ───────────────────────────────────
    Dùng lại hệ màu của màn đăng nhập cũ (đã gỡ 04/12/2026) nhưng tiền tố .gate-
    để không trùng với CSS .login-* cũ nếu có ai lấy lại từ commit trước. */
@@ -4000,7 +4014,7 @@ function renderTienich(){
       </div>
       <p class="util-note">Các tiện ích trên là trang web độc lập, cần kết nối internet. Dữ liệu hồ sơ
         của dashboard này <b>không</b> được gửi sang các tiện ích đó.</p>
-    </div>`+claimBoxHTML();
+    </div>`+claimBoxHTML()+gsUpBoxHTML();
   // Đoạn mã Console đặt bằng textContent (không qua innerHTML) để không phải escape
   const sn=document.getElementById('claim-snippet'); if(sn) sn.textContent=CLAIM_SNIPPET;
   claimUpdateCount();
@@ -4353,6 +4367,279 @@ function claimClearIds(){
   if(!confirm('Xoá toàn bộ bảng tra số HSBT → Id trên máy này?\n\nSau khi xoá, các liên kết quay về chế độ sao chép số HSBT + mở trang Tra cứu.')) return;
   claimMapSave({}); claimUpdateCount(); claimRelink();
   claimToast('Đã xoá bảng tra trên máy này.',5000);
+}
+
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   TẢI 5 FILE KẾT XUẤT LÊN GOOGLE SHEET "DULIEU"  — khối trong tab 🧰 Tiện ích
+   ─────────────────────────────────────────────────────────────────────────────
+   Trang tĩnh KHÔNG ghi trực tiếp vào Google Sheet được. Cửa nhận là một Apps Script
+   Web App gắn trong chính file Dulieu — mã + hướng dẫn triển khai ở
+   tools/gsheet-upload/ (Code.gs + README.md). Trình duyệt đọc .xlsx tại máy bằng
+   SheetJS rồi POST từng khối dòng lên /exec.
+
+   ⚠ URL /exec + mã bảo vệ (token) CHỈ lưu trong localStorage từng máy (pti_gs_upload),
+     KHÔNG commit vào repo — repo này công khai, lọt token là ai cũng ghi được vào sheet.
+   ⚠ HÀNG TIÊU ĐỀ PHẢI VỀ DÒNG 1: index.html đọc XCG05_HSBT/DoanhthuKenh/ty-le-bt với
+     tiêu đề ở dòng đầu (sheet_to_json không có header:1 → dòng 1 là tên cột). File kết
+     xuất có thể có 1–4 dòng tiêu đề trang phía trên nên phải dò hàng tiêu đề thật và
+     BỎ các dòng phía trên trước khi gửi. Đừng gửi nguyên file.
+   ⚠ dgq.xlsx NỐI vào XCG05_HSBT: chỉ BỎ HÀNG TIÊU ĐỀ của nó rồi ghi tiếp các dòng
+     NGUYÊN THỨ TỰ CỘT TỪ TRÁI SANG PHẢI, không xếp lại cột theo tên (người dùng chốt
+     12/12/2026: 2 bản kết xuất cgq/dgq cùng một khuôn cột). Chỉ ĐỐI CHIẾU SỐ CỘT với
+     phần đã có trên sheet và in cảnh báo nếu lệch — vẫn ghi, không chặn.
+   ⚠ Apps Script ghi mọi ô ở định dạng VĂN BẢN '@' để giữ nguyên chuỗi gốc ("2.335.000",
+     "11/09/2026", Số ID Call 14 chữ số) — đúng với cách đọc bản CSV xuất bản.
+   ═════════════════════════════════════════════════════════════════════════════ */
+const GS_UP_KEY='pti_gs_upload';
+const GS_UP_CELLS=20000;        // trần số ô mỗi lần POST (chia khối theo số ô, không theo số dòng)
+const GS_UP_SLOTS=[
+  {id:'cgq', file:'cgq.xlsx', sheet:'XCG05_HSBT', mode:'clear', keys:['số hsbt'],
+   desc:'Hồ sơ <b>chưa</b> giải quyết → <b>xoá sạch</b> sheet rồi ghi mới'},
+  {id:'dgq', file:'dgq.xlsx', sheet:'XCG05_HSBT', mode:'append', noHead:true, keys:['số hsbt'],
+   desc:'Hồ sơ <b>đã</b> giải quyết → <b>nối tiếp</b> ngay sau phần của cgq.xlsx, cột theo thứ tự trái→phải'},
+  {id:'call',file:'call.xlsx',sheet:'Ton Callcenter',mode:'clear',keys:['stt','biển số xe','bien so xe'],
+   desc:'Danh sách tồn Callcenter → <b>xoá sạch</b> sheet rồi ghi mới'},
+  {id:'dtk', file:'dtk.xlsx', sheet:'DoanhthuKenh', mode:'clear',
+   keys:['kenh_tong','ma_kenh_tong','mã kênh tổng','phi_ps_lk','lh_nv'],
+   desc:'Doanh thu theo kênh khai thác → <b>xoá sạch</b> sheet rồi ghi mới'},
+  {id:'tlbt',file:'tlbt.xlsx',sheet:'ty-le-bt', mode:'clear',
+   keys:['mã nghiệp vụ','ma nghiep vu','mã lhnv','nghiệp vụ','lhnv'],
+   desc:'Tỷ lệ bồi thường theo nghiệp vụ → <b>xoá sạch</b> sheet rồi ghi mới'}
+];
+
+function gsUpNorm(v){return String(v==null?'':v).replace(/\s+/g,' ').trim().toLowerCase();}
+function gsUpCfg(){
+  try{const o=JSON.parse(localStorage.getItem(GS_UP_KEY)||'{}');
+      return{url:String(o.url||''),token:String(o.token||'')};}catch(e){return{url:'',token:''};}
+}
+function gsUpSaveCfg(){
+  const u=document.getElementById('gs-url'),t=document.getElementById('gs-token');
+  const url=(u?u.value:'').trim(),token=(t?t.value:'').trim();
+  if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){
+    gsUpLog('Đường dẫn phải có dạng https://script.google.com/macros/s/…/exec (bản triển khai Ứng dụng web).','e');
+    return;
+  }
+  try{localStorage.setItem(GS_UP_KEY,JSON.stringify({url:url,token:token}));}
+  catch(e){gsUpLog('Không lưu được cấu hình: '+((e&&e.message)||e),'e');return;}
+  gsUpLog(url&&token?'✓ Đã lưu URL + mã bảo vệ trên máy này.':'Đã lưu (còn thiếu URL hoặc mã bảo vệ).','k');
+}
+function gsUpClearCfg(){
+  try{localStorage.removeItem(GS_UP_KEY);}catch(e){}
+  ['gs-url','gs-token'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  gsUpLog('Đã xoá cấu hình trên máy này.','w');
+}
+function gsUpLog(msg,cls){
+  const el=document.getElementById('gs-log');if(!el)return;
+  const t=new Date().toLocaleTimeString('vi-VN',{hour12:false});
+  el.innerHTML+=`<span class="${cls||''}">[${t}] ${escH(msg)}</span>\n`;
+  el.scrollTop=el.scrollHeight;
+}
+function gsUpBusy(on){
+  const b=document.getElementById('gs-run');if(!b)return;
+  b.disabled=!!on;b.textContent=on?'⏳ Đang tải lên…':'⬆️ Bắt đầu tải lên';
+}
+
+/* Gọi Web App. Content-Type text/plain → yêu cầu "đơn giản", không có bước preflight
+   (Apps Script không trả header cho OPTIONS). Trả về HTML tức là chưa đặt quyền
+   "Bất kỳ ai" → nói rõ nguyên nhân thay vì để JSON.parse ném lỗi khó hiểu. */
+function gsUpPost(payload){
+  const cfg=gsUpCfg();
+  if(!cfg.url||!cfg.token)return Promise.reject(new Error('Chưa khai báo URL /exec và mã bảo vệ.'));
+  return fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(Object.assign({token:cfg.token},payload))})
+    .then(r=>r.text())
+    .then(txt=>{
+      let j=null;try{j=JSON.parse(txt);}catch(e){}
+      if(!j)throw new Error('Web App không trả về JSON — kiểm tra lại URL (phải hết bằng /exec) '
+        +'và bản triển khai phải đặt "Ai có quyền truy cập = Bất kỳ ai". Nhận được: '
+        +txt.replace(/\s+/g,' ').slice(0,120)+'…');
+      if(!j.ok)throw new Error(j.err||'Web App báo lỗi không rõ.');
+      return j;
+    });
+}
+function gsUpPing(){
+  gsUpLog('Đang kiểm tra kết nối…');
+  gsUpPost({action:'ping'}).then(j=>{
+    gsUpLog('✓ Kết nối được tới file "'+(j.file||'?')+'". Sheet đang có: '+(j.sheets||[]).join(' · '),'k');
+    const miss=GS_UP_SLOTS.map(s=>s.sheet).filter((v,i,a)=>a.indexOf(v)===i)
+      .filter(n=>!(j.sheets||[]).some(x=>gsUpNorm(x)===gsUpNorm(n)));
+    if(miss.length)gsUpLog('⚠ File Dulieu thiếu sheet: '+miss.join(' · '),'w');
+  },e=>gsUpLog('✕ '+e.message,'e'));
+}
+
+/* Đọc .xlsx ở máy → mảng 2 chiều CHUỖI.
+   raw:false → lấy đúng chuỗi hiển thị như trên file (giống extractSideSheets), không để
+   SheetJS đổi "11/09/2026" thành ngày kiểu Mỹ hay cắt dấu phân nhóm nghìn. */
+function gsUpReadAoa(file){
+  return file.arrayBuffer().then(buf=>{
+    const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+    let best=null;
+    (wb.SheetNames||[]).forEach(nm=>{
+      const a=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:false,blankrows:false});
+      if(!best||a.length>best.aoa.length)best={nm:nm,aoa:a};
+    });
+    if(!best||!best.aoa.length)throw new Error('File không có dòng dữ liệu nào.');
+    return best;
+  });
+}
+/* Dò hàng tiêu đề: ưu tiên hàng chứa đúng một trong các tên cột mốc; không thấy thì lấy
+   hàng đầu tiên "rộng gần bằng" hàng rộng nhất (các dòng tiêu đề trang chỉ có 1–2 ô). */
+function gsUpHeaderIdx(aoa,keys){
+  const want=(keys||[]).map(gsUpNorm);
+  const lim=Math.min(aoa.length,12);
+  for(let i=0;i<lim;i++){
+    const row=(aoa[i]||[]).map(gsUpNorm);
+    if(row.some(c=>c&&want.indexOf(c)>=0))return i;
+  }
+  let wide=0;aoa.slice(0,30).forEach(r=>{wide=Math.max(wide,(r||[]).filter(c=>gsUpNorm(c)).length);});
+  for(let i=0;i<lim;i++){
+    if((aoa[i]||[]).filter(c=>gsUpNorm(c)).length>=Math.max(3,Math.ceil(wide*0.6)))return i;
+  }
+  return 0;
+}
+async function gsUpRun(){
+  const cfg=gsUpCfg();
+  if(!cfg.url||!cfg.token){
+    gsUpLog('✕ Chưa khai báo URL /exec và mã bảo vệ — xem hướng dẫn phía trên.','e');return;
+  }
+  const picked=[];
+  GS_UP_SLOTS.forEach(s=>{
+    const inp=document.getElementById('gs-f-'+s.id);
+    if(inp&&inp.files&&inp.files[0])picked.push({slot:s,file:inp.files[0]});
+  });
+  if(!picked.length){gsUpLog('✕ Chưa chọn file nào. Chọn file vào đúng ô rồi bấm lại.','e');return;}
+  const wipe=picked.filter(p=>p.slot.mode==='clear').map(p=>p.slot.sheet);
+  if(!confirm('Sẽ ghi lên Google Sheet "Dulieu":\n\n'
+      +picked.map(p=>'• '+p.file.name+'  →  sheet '+p.slot.sheet
+        +(p.slot.mode==='clear'?'  (XOÁ SẠCH dữ liệu cũ)':'  (nối tiếp)')).join('\n')
+      +'\n\nDữ liệu cũ của các sheet '+(wipe.join(', ')||'(không có)')
+      +' sẽ mất và KHÔNG khôi phục lại được từ đây.\n\nTiếp tục?'))return;
+
+  gsUpBusy(true);
+  let xcgHeader=null,err=0;
+  try{
+    for(const p of picked){
+      const s=p.slot;
+      gsUpLog('── '+p.file.name+' → sheet '+s.sheet+' …');
+      try{
+        const got=await gsUpReadAoa(p.file);
+        const hi=gsUpHeaderIdx(got.aoa,s.keys);
+        const header=(got.aoa[hi]||[]).map(v=>String(v==null?'':v));
+        let body=got.aoa.slice(hi+1).filter(r=>(r||[]).some(c=>String(c==null?'':c).trim()!==''));
+        gsUpLog('   sheet trong file: "'+got.nm+'" · tiêu đề ở dòng '+(hi+1)
+          +(hi?' (bỏ '+hi+' dòng tiêu đề trang phía trên)':'')+' · '+header.filter(h=>gsUpNorm(h)).length
+          +' cột · '+body.length.toLocaleString('vi-VN')+' dòng dữ liệu');
+        if(!body.length){gsUpLog('   ⚠ Không có dòng dữ liệu nào — bỏ qua file này.','w');continue;}
+
+        let rows;
+        if(s.noHead){
+          /* Nối thẳng theo VỊ TRÍ cột, không xếp lại theo tên — chỉ bỏ hàng tiêu đề.
+             Đối chiếu số cột với phần đã có trên sheet để báo sớm nếu 2 bản kết xuất
+             lệch khuôn; lệch vẫn ghi (người dùng tự quyết), chỉ cảnh báo. */
+          let tgt=xcgHeader;
+          if(!tgt){
+            try{tgt=(await gsUpPost({action:'header',sheet:s.sheet,keys:s.keys})).header||null;}
+            catch(e){tgt=null;}
+          }
+          const nSrc=header.filter(h=>gsUpNorm(h)).length;
+          const nTgt=tgt?tgt.filter(h=>gsUpNorm(h)).length:0;
+          if(nTgt&&nSrc!==nTgt)
+            gsUpLog('   ⚠ File này có '+nSrc+' cột, phần đang có trên sheet có '+nTgt
+              +' cột — vẫn nối theo thứ tự từ trái sang phải, hãy kiểm lại sheet sau khi tải.','w');
+          rows=body;
+        }else{
+          rows=[header].concat(body);
+          if(s.id==='cgq')xcgHeader=header;
+        }
+
+        const w=Math.max(1,rows.reduce((m,r)=>Math.max(m,(r||[]).length),0));
+        const step=Math.max(50,Math.floor(GS_UP_CELLS/w));
+        let mode=s.mode,sent=0;
+        for(let i=0;i<rows.length;i+=step){
+          const part=rows.slice(i,i+step);
+          const res=await gsUpPost({action:'write',sheet:s.sheet,mode:mode,rows:part});
+          sent+=res.written||part.length;mode='append';
+          gsUpLog('   ghi '+sent.toLocaleString('vi-VN')+'/'+rows.length.toLocaleString('vi-VN')
+            +' dòng (tới dòng '+res.lastRow+' của sheet)');
+        }
+        gsUpLog('   ✓ Xong '+p.file.name,'k');
+      }catch(e){err++;gsUpLog('   ✕ '+p.file.name+': '+((e&&e.message)||e),'e');}
+    }
+  }finally{gsUpBusy(false);}
+  gsUpLog(err?('Kết thúc — có '+err+' file lỗi, các file còn lại đã ghi xong.')
+             :'✅ Đã tải lên xong tất cả file đã chọn.',err?'e':'k');
+  if(!err)gsUpLog('Bản CSV "Xuất bản lên web" tự cập nhật theo sheet (không phải xuất bản lại), '
+    +'nhưng Google có thể còn trả bản cũ trong vài phút — mở lại dashboard sau đó nếu còn thấy số cũ.');
+}
+
+function gsUpToggleBox(btn){
+  const body=document.getElementById('gs-body');if(!body)return;
+  const show=body.hasAttribute('hidden');
+  if(show)body.removeAttribute('hidden');else body.setAttribute('hidden','');
+  btn.classList.toggle('open',show);
+  btn.setAttribute('aria-expanded',show?'true':'false');
+  const h=btn.querySelector('.claim-hint');
+  if(h)h.textContent=show?'Ẩn khối tải lên':'Hiện khối tải lên';
+}
+function gsUpBoxHTML(){
+  const cfg=gsUpCfg();
+  const rows=GS_UP_SLOTS.map((s,i)=>`
+      <tr>
+        <td class="util-no">${i+1}</td>
+        <td><b>${s.file}</b></td>
+        <td><code>${s.sheet}</code></td>
+        <td><div class="util-desc">${s.desc}</div></td>
+        <td><input type="file" id="gs-f-${s.id}" accept=".xlsx,.xls"/></td>
+      </tr>`).join('');
+  return `
+    <div class="claim-box">
+      <button type="button" class="claim-head" id="gs-head" aria-expanded="false"
+              aria-controls="gs-body" onclick="gsUpToggleBox(this)">
+        <span>⬆️ Tải dữ liệu lên Google Sheet (file Dulieu)</span>
+        <span class="claim-hint">Hiện khối tải lên</span>
+        <span class="claim-caret">▾</span>
+      </button>
+      <div class="claim-body" id="gs-body" hidden>
+      <p>Nạp 5 file <b>.xlsx kết xuất từ ứng dụng PTI</b> thẳng vào file <b>Dulieu</b> trên Google
+        Sheet — dữ liệu cũ của sheet đích được <b>xoá sạch</b> trước khi ghi mới. Trình duyệt đọc file
+        ngay tại máy rồi gửi trực tiếp lên Google, <b>không qua máy chủ trung gian</b> nào.</p>
+      <div class="util-tbl gs-tbl">
+        <table>
+          <thead><tr><th class="center">STT</th><th>File</th><th>Sheet đích</th>
+            <th>Cách ghi</th><th>Chọn file</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <p>Để trống ô nào thì sheet tương ứng <b>không bị chạm tới</b> — tải lại riêng một file được.
+        Hàng tiêu đề được dò tự động nên <b>không cần xoá các dòng tiêu đề phía trên</b> trong file
+        kết xuất; <code>dgq.xlsx</code> chỉ được bỏ hàng tiêu đề rồi nối tiếp
+        <b>theo đúng thứ tự cột từ trái sang phải</b> của phần <code>cgq.xlsx</code> đã ghi trước đó.</p>
+      <div class="claim-act" style="margin:0 0 12px">
+        <button type="button" class="claim-load" id="gs-run" onclick="gsUpRun()">⬆️ Bắt đầu tải lên</button>
+        <button type="button" class="claim-clear" onclick="gsUpPing()">🔌 Kiểm tra kết nối</button>
+      </div>
+      <p><b>Cài một lần trước khi dùng:</b> mở file Dulieu → <i>Tiện ích mở rộng → Apps Script</i>,
+        dán mã trong <code>tools/gsheet-upload/Code.gs</code> của repo, đổi <code>TOKEN</code> thành
+        chuỗi riêng, rồi <i>Triển khai → Ứng dụng web</i> với <i>Thực thi: Tôi</i> ·
+        <i>Ai có quyền truy cập: Bất kỳ ai</i>. Chép URL <code>…/exec</code> và dán vào đây cùng
+        chuỗi <code>TOKEN</code>. Hướng dẫn đủ bước ở <code>tools/gsheet-upload/README.md</code>.</p>
+      <div class="gs-cfg">
+        <input type="text" id="gs-url" placeholder="https://script.google.com/macros/s/…/exec"
+               value="${escH(cfg.url)}" autocomplete="off" spellcheck="false"/>
+        <input type="password" id="gs-token" placeholder="Mã bảo vệ (TOKEN trong Code.gs)"
+               value="${escH(cfg.token)}" autocomplete="new-password"/>
+      </div>
+      <div class="claim-act" style="margin:0 0 10px">
+        <button type="button" class="claim-load" onclick="gsUpSaveCfg()">💾 Lưu cấu hình</button>
+        <button type="button" class="claim-clear" onclick="gsUpClearCfg()">🗑 Xoá cấu hình</button>
+      </div>
+      <p>⚠️ URL và mã bảo vệ <b>chỉ lưu trên máy này</b> (localStorage <code>pti_gs_upload</code>),
+        không nằm trong mã nguồn trang. Máy cơ quan bị chặn liên kết Google thì nút này không chạy
+        được — làm ở máy ngoài, hoặc sửa tay trên Google Sheet như trước.</p>
+      <pre id="gs-log"></pre>
+      </div>
+    </div>`;
 }
 
 // ─── TAB SWITCH ──────────────────────────────────────────────────────────────

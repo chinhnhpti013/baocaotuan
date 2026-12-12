@@ -24,6 +24,7 @@ data/                   ← TRỐNG. Không bao giờ đặt .xlsx/.csv thô ở
 tools/                  ← script Node, không cần gói ngoài
   kb-env.js · check-kb.js · test-search.js · compare-search.js
   morning/              ← tóm tắt hồ sơ tồn mỗi sáng + gửi Zalo Bot (out/ đã .gitignore)
+  gsheet-upload/        ← Apps Script Web App nhận 5 file kết xuất ghi vào Google Sheet
 .github/workflows/tomtat-ton-sang.yml  ← cron 08:00 VN, T2–T6
 docs/ghi-chep-ky-thuat.md  ← ghi chép chi tiết (xem trên)
 docs/Quy_trinh.md · bo-dem-truy-cap.md · ma-hoa-du-lieu.md (cơ chế đã gỡ)
@@ -124,7 +125,7 @@ Hạ Long [TUNGHX, DUYNT, TUYENLM, CHINH05].
 | 🛡️ Kiểm soát rủi ro | `tab-ruiro` | 9 mục: 1 giảm trừ theo lý do · 2 giảm trừ theo GĐV · 3 tổng hợp dấu hiệu · 4 DS cần rà soát (top 100) · 5 DS có giảm trừ (top 60) · 6 tần suất theo xe · 7 KH ≥5 HS · 8 công nợ · 9 tạm ứng |
 | 💡 Đề xuất cải tiến CLDV | `tab-cldv` | 4 **nhóm giải pháp**; nhóm 4 `cldvActionSection(s)` đặt ngay trước khối Kết luận. `renderCLDV(s)` |
 | 🔍 Tra cứu tiến trình | `tab-search` | **Không có nút tab** — vào từ menu thả xuống (`openSearchTab()`) |
-| 🧰 Tiện ích | `tab-tienich` | **Không có nút tab** — `openTienichTab()`. Mảng `UTIL_LINKS` + hộp nạp bảng tra HSBT→Id |
+| 🧰 Tiện ích | `tab-tienich` | **Không có nút tab** — `openTienichTab()`. Mảng `UTIL_LINKS` + hộp nạp bảng tra HSBT→Id + khối **⬆️ Tải dữ liệu lên Google Sheet** |
 
 ⚠️ **Tab Kiểm soát rủi ro**: mục 3–4 chỉ nêu **dấu hiệu cần rà soát**, **không kết luận trục lợi** —
 `.note-box` đầu tab **không được bỏ**. Đổi số mục phải sửa cả câu dẫn chiếu trong `riskIdeas` của
@@ -403,6 +404,37 @@ PTI; `Dulieu.xlsx` không có cột Id; `SearchClaim` sau SSO) → **phải nạ
   option,button,select,.claim-box` → thao tác **idempotent**.
 - `.hsbt-link` **màu kế thừa ô** — cố ý không dùng nền màu để không phá sọc ngựa vằn và ô tô cảnh báo.
 
+## Tải 5 file kết xuất lên Google Sheet (khối trong tab Tiện ích)
+
+`gsUpBoxHTML()` + `gsUpRun()`, nối vào `renderTienich()` sau `claimBoxHTML()`. Trang tĩnh không ghi
+thẳng vào Sheet được → cửa nhận là **Apps Script Web App gắn trong chính file Dulieu**
+(`tools/gsheet-upload/Code.gs`, hướng dẫn triển khai ở README cùng thư mục). Trình duyệt đọc .xlsx
+tại máy bằng SheetJS rồi POST từng khối ≤ `GS_UP_CELLS` ô.
+
+| File | Sheet đích | Cách ghi |
+|---|---|---|
+| `cgq.xlsx` | `XCG05_HSBT` | `clear` — xoá sạch rồi ghi |
+| `dgq.xlsx` | `XCG05_HSBT` | `append` — nối ngay sau phần cgq |
+| `call.xlsx` | `Ton Callcenter` | `clear` |
+| `dtk.xlsx` | `DoanhthuKenh` | `clear` |
+| `tlbt.xlsx` | `ty-le-bt` | `clear` |
+
+- ⚠️ **URL `/exec` + token chỉ nằm trong localStorage `pti_gs_upload`** — **không commit vào repo**
+  (repo công khai; Web App buộc phải mở cho "Bất kỳ ai" nên token là lớp chặn duy nhất).
+- ⚠️ **Hàng tiêu đề phải về dòng 1**: `index.html` đọc `XCG05_HSBT` bằng `sheet_to_json` **không có**
+  `header:1` → dòng 1 là tên cột. File kết xuất có 1–4 dòng tiêu đề trang → `gsUpHeaderIdx()` dò hàng
+  tiêu đề thật (tên cột mốc trong `keys`, dự phòng theo bề rộng hàng) và **bỏ các dòng phía trên**.
+- ⚠️ `dgq.xlsx` **nối theo VỊ TRÍ cột, trái→phải** — chỉ bỏ hàng tiêu đề, **không xếp lại cột theo tên**
+  (người dùng chốt 12/12/2026: cgq và dgq cùng một khuôn cột). Chỉ đối chiếu **số cột** với phần đã có
+  trên sheet và in cảnh báo nếu lệch, vẫn ghi. **Đừng thêm lại bước xếp cột theo tên.**
+- ⚠️ Apps Script ghi mọi ô ở **định dạng văn bản `'@'`** để giữ nguyên chuỗi gốc (`Số ID Call` 14 chữ
+  số, `"2.335.000"`, `"11/09/2026"`) — đúng với cách đọc bản CSV xuất bản. Đừng đổi sang ghi số.
+- POST gửi `Content-Type: text/plain` (yêu cầu "đơn giản", Apps Script không trả header cho
+  preflight). Trả về HTML = bản triển khai chưa đặt *Ai có quyền truy cập = Bất kỳ ai*.
+- Sửa `Code.gs` xong phải **Triển khai → Quản lý bản triển khai → Phiên bản: Mới**, nếu không URL cũ
+  vẫn chạy mã cũ.
+- Máy cơ quan bị Trellix chặn Google → khối này không chạy được ở đó (giống mọi đường Google khác).
+
 ## Bộ đếm lượt truy cập (`#visit-counter`)
 
 Khối chữ mờ góc dưới trái **mọi màn hình**. Firebase RTDB project `pti-qn-dashboard`
@@ -455,7 +487,7 @@ Khối chữ mờ góc dưới trái **mọi màn hình**. Firebase RTDB project
 Lý do: `pti_raw_v1` chứa toàn bộ hồ sơ kèm tên chủ xe mà **không hàm nào đọc lại**. **Đừng khôi phục.**
 
 Còn lại, đều **không chứa dữ liệu hồ sơ**: `pti_ai_log` (≤40 tin) · `pti_ai_gdv` · `pti_ai_tts` ·
-`pti_claim_ids` · `pti_gate_ok` (**sessionStorage**).
+`pti_claim_ids` · `pti_gs_upload` (URL /exec + token Apps Script) · `pti_gate_ok` (**sessionStorage**).
 
 **Badge ngày dữ liệu** `#file-date-badge`: 🟢 ≤3 ngày (upload) / ≤14 (Drive) · 🟡 4–7 / 4–14 · 🔴 >7 / >14.
 `showFileDateBadge(dateMs, isGDrive)` gọi sau `renderAll()`.

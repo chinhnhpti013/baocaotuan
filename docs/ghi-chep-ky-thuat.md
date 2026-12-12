@@ -860,6 +860,54 @@ tab Tra cứu và Trợ lý GĐV dựng sau cũng được bọc (tổng 2.465).
 `renderAll()` lần 2 không nhân bản link. `overflowX = 0` ở 1600 / 1280 / 1100 / 780px và ở 390px
 (iframe), **0 lỗi JS** ở mọi bước.
 
+## Tải 5 file kết xuất lên Google Sheet (12/12/2026)
+
+**Việc cần làm**: mỗi kỳ báo cáo, 5 file `.xlsx` kết xuất từ ứng dụng PTI phải vào đúng 4 sheet của
+file Dulieu trên Google Sheet, dữ liệu cũ xoá sạch. Trước đây làm tay (mở từng file, copy, dán đè).
+
+**Vì sao phải có Apps Script**: `index.html` là trang tĩnh trên GitHub Pages — nó *đọc* được Sheet
+qua bản CSV xuất bản, nhưng **không có đường ghi**. Ba cách ghi khả dĩ:
+
+| Cách | Vì sao không chọn / chọn |
+|---|---|
+| Google Sheets API + OAuth (GIS) trong trang | phải đăng ký OAuth client, khai báo origin, mỗi lần dùng phải qua màn đồng ý; client_id nằm trong mã nguồn công khai |
+| Script Node ở máy + service account | phải phát file khoá JSON cho từng máy, và người dùng muốn bấm nút ngay trên dashboard |
+| **Apps Script Web App gắn trong file Dulieu** ✔ | không cần khoá ở máy, chạy dưới quyền chủ file, chỉ cần dán URL `/exec` + token một lần trên mỗi máy |
+
+**Đánh đổi đã chốt**: Web App phải đặt *Ai có quyền truy cập = **Bất kỳ ai*** (trình duyệt gửi POST
+không kèm phiên đăng nhập Google), nên **token trong `Code.gs` là lớp chặn duy nhất**. Vì vậy URL +
+token **không bao giờ nằm trong repo**, chỉ ở localStorage `pti_gs_upload` của từng máy. Ai có cả
+hai thì ghi đè được sheet → đổi token là đổi 1 dòng trong `Code.gs` rồi triển khai lại phiên bản mới.
+
+**Những chỗ dễ sai, đã xử lý**:
+
+1. **Dòng tiêu đề trang.** Bản kết xuất có 1–4 dòng tiêu đề trước header. `index.html` đọc
+   `XCG05_HSBT` bằng `sheet_to_json(ws,{defval:''})` **không có `header:1`** → **dòng 1 của sheet
+   phải là hàng tên cột**. `gsUpHeaderIdx()` dò hàng chứa tên cột mốc (`Số HSBT`, `STT`/`Biển số xe`,
+   `KENH_TONG`…); không thấy thì lấy hàng đầu tiên có số ô ≥ 60% hàng rộng nhất (dòng tiêu đề trang
+   chỉ có 1–2 ô). Gửi nguyên file là dashboard đọc ra 0 hồ sơ.
+2. **Nối `dgq.xlsx` theo vị trí cột, trái→phải.** Bản đầu xếp lại cột theo *tên* cho khớp tiêu đề
+   sheet; **người dùng bỏ bước đó 12/12/2026** — hai bản kết xuất cgq/dgq ra từ cùng một màn hình của
+   ứng dụng PTI nên cùng khuôn cột, xếp theo tên chỉ thêm chỗ sai khi hệ thống đổi cách viết tên cột.
+   Nay chỉ **bỏ hàng tiêu đề** rồi ghi tiếp nguyên thứ tự cột. Vẫn đối chiếu **số cột** với phần đã có
+   trên sheet (lấy từ tiêu đề `cgq.xlsx` cùng lượt, hoặc `action:'header'`) và in cảnh báo nếu lệch —
+   cảnh báo thôi, không chặn. **Đừng tự dựng lại bước xếp cột theo tên.**
+3. **Định dạng số.** `setNumberFormat('@')` trước `setValues` để Sheet không tự đổi kiểu:
+   `Số ID Call` 14 chữ số (thành số mũ), `"2.335.000"` (thành 2.335), `"11/09/2026"` (thành ngày kiểu
+   Mỹ). Đúng với giả định của `numStr()` và của `_ccAoaToRecs` — xem mục ĐỊNH DẠNG SỐ.
+4. **CORS.** Gửi `Content-Type: text/plain;charset=utf-8` để thành yêu cầu "đơn giản" — Apps Script
+   không trả header cho bước preflight `OPTIONS`, gửi `application/json` là trình duyệt chặn.
+   `/exec` trả HTML (trang đăng nhập) = bản triển khai chưa đặt "Bất kỳ ai" → thông báo nói rõ.
+5. **Chia khối.** `GS_UP_CELLS = 20000` ô mỗi POST (≈333 dòng × 60 cột). Khối đầu `mode:'clear'`,
+   các khối sau `'append'` → mỗi khối là một lần chạy riêng, không chạm trần 6 phút của Apps Script.
+   `LockService` chặn hai phiên tải chồng nhau.
+6. **Không chọn file nào cho một sheet thì sheet đó không bị chạm tới** — tải lại riêng một file được.
+
+**Đã kiểm thử** (mô phỏng trong Node với SheetJS, stub `fetch`/`document`): file có 4 dòng tiêu đề
+trang + dòng trống giữa bảng → tiêu đề về dòng 1, bỏ dòng trống; `dgq` khác khuôn cột →
+vẫn nối nguyên thứ tự trái→phải kèm cảnh báo lệch số cột; `dgq` tải riêng (không kèm `cgq`) → nối đúng;
+file 1.000 dòng × 60 cột → 4 lần POST (333/333/333/2), `clear` rồi `append`, tổng 1.001 dòng.
+
 ## Workflow "Tóm tắt hồ sơ tồn mỗi sáng" (GitHub Actions, 12/2026)
 
 Mỗi **08:00 giờ Việt Nam, thứ Hai → thứ Sáu**, GitHub Actions sinh **một bản tóm tắt hồ sơ
