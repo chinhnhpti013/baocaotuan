@@ -4,7 +4,7 @@
 #
 # Cần 2 secret:
 #   ZALO_BOT_TOKEN  token của bot
-#   ZALO_CHAT_IDS   TUNGHX=370749a1aeee47b01eff,TUYENLM=84b364b127f8cea697e9,CHINH05=d6b57a124b5ca202fb4d,DUYNT=035f843ff4711d2f4460,VIETNT05=...,HUONGNV=eb75957f3232db6c8223,SONTT=...
+#   ZALO_CHAT_IDS   TUNGHX=370749a1aeee47b01eff,TUYENLM=84b364b127f8cea697e9,CHINH05=d6b57a124b5ca202fb4d,DUYNT=035f843ff4711d2f4460,VIETNT05=...,HUONGNV=eb75957f3232db6c8223,SONTT=0363cafa2bb5c2eb9ba4
 # Thêm/bớt GĐV: sửa CẢ danh sách `options` và danh sách trong `matrix` bên dưới.
 name: Tóm tắt hồ sơ tồn mỗi sáng
 
